@@ -55,6 +55,9 @@ dependencies {
     implementation(libs.firebase.storage)
     implementation(libs.firebase.analytics)
 
+    // Google Sign-In (Firebase login)
+    implementation(libs.play.services.auth)
+
     // Media3
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
