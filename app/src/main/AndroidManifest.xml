@@ -30,6 +30,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Sonicpost">
         <activity
+            android:name=".ui.main.DialogUploadMusic"
+            android:exported="false" />
+        <activity
+            android:name=".ui.main.Profile"
+            android:exported="false" />
+        <activity
             android:name=".ui.main.RegisterActivity"
             android:exported="false" />
         <activity

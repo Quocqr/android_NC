@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
+    <!-- Màu nền Gradient -->
+    <color name="slate_900">#0f172a</color>
+    <color name="indigo_900">#312e81</color>
+    <color name="teal_800">#115e59</color>
+
+    <!-- Màu cho khung đăng nhập -->
+    <color name="formContainerBg">#CC111827</color> <!-- gray-900 80% -->
+    <color name="formContainerBorder">#1AFFFFFF</color> <!-- white 10% -->
+
+    <!-- Màu cho input -->
+    <color name="inputFieldBg">#B31F2937</color> <!-- gray-800 70% -->
+
+    <!-- Màu nhấn và nút -->
+    <color name="teal_700">#0d9488</color>
+    <color name="teal_400">#2dd4bf</color>
+
+    <!-- Màu chữ và các thành phần phụ -->
+    <color name="gray_200">#e5e7eb</color>
+    <color name="gray_400">#9ca3af</color>
+    <color name="gray_600">#4b5563</color>
+    <color name="gray_800">#1f2937</color>
+
+    <!-- Màu cơ bản -->
     <color name="white">#FFFFFFFF</color>
-    <color name="grey">#808080</color>
+    <color name="black">#FF000000</color>
 </resources>
