@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">sonicpost</string>
+    <string name="firebase_database_url">https://sonicpost-default-rtdb.asia-southeast1.firebasedatabase.app</string>
 </resources>

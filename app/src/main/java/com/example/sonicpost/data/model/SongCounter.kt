@@ -1,0 +1,6 @@
+package com.example.sonicpost.data.model
+
+data class SongCounter(
+    val playsCount: Long = 0L,
+    val likesCount: Long = 0L
+)
