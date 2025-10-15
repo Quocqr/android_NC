@@ -1,6 +1,7 @@
 package com.example.sonicpost.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.Timestamp
 
 data class Song(
     @DocumentId val songId: String = "",
@@ -9,5 +10,6 @@ data class Song(
     val albumId: String? = null, // Có thể null nếu là single
     val genreId: String = "",
     val fileUrl: String = "",
-    val duration: Long = 0L // Lưu dưới dạng mili giây hoặc giây
+    val duration: Long = 0L ,// Lưu dưới dạng mili giây hoặc giây
+    val createAt:Timestamp = Timestamp.now(),
 )
