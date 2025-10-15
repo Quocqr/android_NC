@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:id="@+id/main"
     android:background="@drawable/gradient_background"
     tools:context=".ui.main.RegisterActivity">
 
@@ -66,6 +67,7 @@
                 <com.google.android.material.textfield.TextInputEditText
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:id="@+id/InputName"
                     android:hint="Họ và tên"
                     android:inputType="textPersonName"
                     android:background="@drawable/input_field_background"
@@ -77,6 +79,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/InputEmail"
                 android:layout_marginTop="16dp"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 app:boxStrokeWidth="0dp"
@@ -96,6 +99,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/InputPassword"
                 android:layout_marginTop="16dp"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleTint="@color/gray_400"
@@ -117,6 +121,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+
                 android:layout_marginTop="16dp"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleTint="@color/gray_400"
@@ -127,6 +132,7 @@
                 <com.google.android.material.textfield.TextInputEditText
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:id="@+id/InputConfirmPassword"
                     android:hint="Xác nhận mật khẩu"
                     android:inputType="textPassword"
                     android:background="@drawable/input_field_background"
@@ -138,6 +144,7 @@
             <com.google.android.material.button.MaterialButton
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/RegisterButton"
                 android:text="Đăng ký"
                 android:backgroundTint="@color/teal_700"
                 android:paddingVertical="14dp"
@@ -174,6 +181,7 @@
             <com.google.android.material.button.MaterialButton
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/RegisterGoogle"
                 android:text="Google"
                 android:backgroundTint="@color/gray_800"
                 android:textColor="@color/gray_200"
@@ -200,6 +208,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:id="@+id/LoginLink"
                     android:text="Đăng nhập"
                     android:textColor="@color/teal_400"
                     android:textStyle="bold"/>
