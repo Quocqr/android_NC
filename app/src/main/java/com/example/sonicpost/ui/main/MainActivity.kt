@@ -13,6 +13,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.sonicpost.R
 import com.example.sonicpost.utils.PermissionsUtil
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.lifecycleScope // Cần import nếu chưa có
+import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : AppCompatActivity() {
@@ -20,8 +24,6 @@ class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivityPreCheck"
 
     private lateinit var auth: FirebaseAuth
-    private var authStateListener: FirebaseAuth.AuthStateListener? = null
-    private var hasNavigated = false // Biến cờ để đảm bảo chỉ chuyển màn hình 1 lần
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,50 +36,54 @@ class MainActivity : AppCompatActivity() {
         }
 
         auth = FirebaseAuth.getInstance()
-        createAuthStateListener()
+
 
         // Yêu cầu quyền và bắt đầu quá trình
         PermissionsUtil.requestEssentialPermissions(this) {
             if (isNetworkAvailable(this)) {
-                Log.d(TAG, "Mạng có sẵn. Bắt đầu đăng nhập ẩn danh...")
-                // Bắt đầu đăng nhập, AuthStateListener sẽ xử lý phần còn lại
-                auth.signInAnonymously().addOnFailureListener { exception ->
-                    Log.e(TAG, "Đăng nhập ẩn danh thất bại!", exception)
-                    Toast.makeText(this, "Lỗi xác thực, không thể tiếp tục.", Toast.LENGTH_LONG).show()
+                Log.d(TAG, "Mạng có sẵn")
+                // Kiểm tra xem người dùng đã đăng nhập từ trước chưa
+                val currentUser = auth.currentUser
+                if (currentUser != null) {
+                    // ...
+
+                    // dùng để test
+                     //signOut() // Gọi hàm mới ở đây nếu bạn muốn test
+
+                    // chính thức
+                    startActivity(Intent(this, HomeActivity::class.java))
+                    finish()
+                }else{
+                    // chuyên sang màn hình login
+                    startActivity(Intent(this, LoginActivity::class.java))
                     finish()
                 }
+
             } else {
+
                 Toast.makeText(this, "Không có kết nối mạng.", Toast.LENGTH_LONG).show()
                 finish()
             }
         }
     }
+    private fun signOut() {
+        lifecycleScope.launch {
+            // 1. Đăng xuất khỏi Firebase
+            auth.signOut()
 
-    private fun createAuthStateListener() {
-        authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            val user = firebaseAuth.currentUser
-            // Khi người dùng đã đăng nhập ẩn danh thành công và chưa chuyển màn hình
-            if (user != null && !hasNavigated) {
-                hasNavigated = true // Đánh dấu đã chuyển màn hình
-                Log.d(TAG, "AuthStateListener: User đã được xác thực ẩn danh! UID: ${user.uid}. Chuyển đến LoginActivity.")
-
-                // Chuyển ngay đến LoginActivity và đóng màn hình hiện tại
-                startActivity(Intent(this, LoginActivity::class.java))
-                finish()
+            // 2. Đăng xuất khỏi Credential Manager (Google)
+            try {
+                val credentialManager = CredentialManager.create(this@MainActivity)
+                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to clear credential state", e)
             }
+
+            // 3. Quay về màn hình Login
+            startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+            finish()
         }
     }
-
-    override fun onStart() {
-        super.onStart()
-        authStateListener?.let { auth.addAuthStateListener(it) }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        authStateListener?.let { auth.removeAuthStateListener(it) }
-    }
-
     fun isNetworkAvailable(context: Context): Boolean {
         val connectivityManager =
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -90,6 +96,4 @@ class MainActivity : AppCompatActivity() {
             else -> false
         }
     }
-
-    // Hàm checkFirebaseConnection đã được xóa hoàn toàn
 }

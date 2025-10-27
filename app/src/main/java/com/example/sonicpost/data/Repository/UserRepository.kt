@@ -14,14 +14,20 @@ class UserRepository {
      * @return ID của document mới được tạo, hoặc null nếu thất bại.
      */
     suspend fun addUser(ures: User): String? {
-        try {
-            val document = usersCollection.add(ures).await()
-            return document.id
-        }catch (e : Exception){
-            e.printStackTrace()
+        // Đảm bảo rằng user object có uid hợp lệ trước khi ghi
+        if (ures.uid.isEmpty()) {
+            log.e("addUser", "User UID is empty, cannot add user to Firestore.")
             return null
         }
-
+        try {
+            // Dùng .document(uid).set() để tự chỉ định ID cho document
+            usersCollection.document(ures.uid).set(ures).await()
+            return ures.uid // Trả về chính uid đã sử dụng làm ID
+        } catch (e : Exception){
+            e.printStackTrace()
+            log.e("addUser", e.message.toString())
+            return null
+        }
     }
     /**
      *  READ: Lấy danh sách  người dùng từ Firestore bằng id .
@@ -68,8 +74,8 @@ class UserRepository {
                 return false
             }
             try {
-                val folderRef = FirebaseManager.getFolderRef(User::class)
-                val fileRef = folderRef.child("$id.$fileExtension")
+                val folderRef = FirebaseManager.storage.reference.child("avatars").child(id)
+                val fileRef = folderRef.child("avatar.${fileExtension}") // Đặt tên file cố định
                 fileRef.putBytes(file).await()
                 val downloadUrl = fileRef.downloadUrl.await().toString()
 
@@ -77,8 +83,14 @@ class UserRepository {
                 val documentSnapshot = document.get().await()
                 // Xóa avatar cũ nếu có
                 val avatarOld = documentSnapshot.getString("avatar")
-                if (avatarOld != null) {
-                    FirebaseManager.storage.getReferenceFromUrl(avatarOld).delete().await()
+                   //  Kiểm tra xem avatarOld có thực sự là một URL hợp lệ không
+                if (!avatarOld.isNullOrEmpty()) {
+                    try {
+                        FirebaseManager.storage.getReferenceFromUrl(avatarOld).delete().await()
+                    } catch (e: Exception) {
+                        // Ghi log nếu xóa file cũ thất bại nhưng không làm dừng cả quá trình
+                        log.w("updateAvatar", "Failed to delete old avatar: $avatarOld", e)
+                    }
                 }
                 document.update("avatar", downloadUrl).await()
                 return true
