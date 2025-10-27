@@ -2,42 +2,36 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:id="@+id/main"
     android:background="@drawable/gradient_background"
     tools:context=".ui.main.RegisterActivity">
 
-    <!-- Khung đăng ký chính -->
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:scrollbars="none"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_percent="0.9"
-        android:scrollbars="none">
+        app:layout_constraintWidth_percent="0.9">
 
         <LinearLayout
             android:id="@+id/form_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="32dp"
             android:background="@drawable/form_container_background"
-            android:gravity="center_horizontal">
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="32dp">
 
-            <!-- Icon Âm nhạc -->
             <ImageView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:src="@drawable/logo_app"
-
-                android:layout_marginBottom="16dp"/>
-<!--            app:tint="@color/teal_400"-->
-
-            <!-- Tiêu đề -->
+                android:layout_marginBottom="16dp"
+                android:src="@drawable/logo_app" />
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -46,172 +40,165 @@
                 android:textSize="26sp"
                 android:textStyle="bold" />
 
-            <!-- Phụ đề -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="24dp"
                 android:text="Bắt đầu hành trình âm nhạc của bạn"
                 android:textColor="@color/gray_400"
-                android:textSize="14sp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="24dp"/>
+                android:textSize="14sp" />
 
-            <!-- Input Họ và tên -->
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/InputName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/InputName"
+                    android:background="@drawable/input_field_background"
                     android:hint="Họ và tên"
                     android:inputType="textPersonName"
-                    android:background="@drawable/input_field_background"
                     android:textColor="@color/gray_200"
-                    android:textColorHint="@color/gray_400"/>
+                    android:textColorHint="@color/gray_400" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Input Email -->
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/InputEmail"
                 android:layout_marginTop="16dp"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp">
 
                 <com.google.android.material.textfield.TextInputEditText
-                    android:layout_width="match_parent"
+                    android:id="@+id/InputEmail" android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/input_field_background"
                     android:hint="Email"
                     android:inputType="textEmailAddress"
-                    android:background="@drawable/input_field_background"
                     android:textColor="@color/gray_200"
-                    android:textColorHint="@color/gray_400"/>
+                    android:textColorHint="@color/gray_400" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Input Mật khẩu -->
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/InputPassword"
                 android:layout_marginTop="16dp"
-                app:passwordToggleEnabled="true"
-                app:passwordToggleTint="@color/gray_400"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 app:boxStrokeWidth="0dp"
-                app:boxStrokeWidthFocused="0dp">
+                app:boxStrokeWidthFocused="0dp"
+                app:passwordToggleEnabled="true"
+                app:passwordToggleTint="@color/gray_400">
 
                 <com.google.android.material.textfield.TextInputEditText
-                    android:layout_width="match_parent"
+                    android:id="@+id/InputPassword" android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/input_field_background"
                     android:hint="Mật khẩu"
                     android:inputType="textPassword"
-                    android:background="@drawable/input_field_background"
                     android:textColor="@color/gray_200"
-                    android:textColorHint="@color/gray_400"/>
+                    android:textColorHint="@color/gray_400" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Input Xác nhận Mật khẩu -->
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-
                 android:layout_marginTop="16dp"
-                app:passwordToggleEnabled="true"
-                app:passwordToggleTint="@color/gray_400"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 app:boxStrokeWidth="0dp"
-                app:boxStrokeWidthFocused="0dp">
+                app:boxStrokeWidthFocused="0dp"
+                app:passwordToggleEnabled="true"
+                app:passwordToggleTint="@color/gray_400">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/InputConfirmPassword"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/InputConfirmPassword"
+                    android:background="@drawable/input_field_background"
                     android:hint="Xác nhận mật khẩu"
                     android:inputType="textPassword"
-                    android:background="@drawable/input_field_background"
                     android:textColor="@color/gray_200"
-                    android:textColorHint="@color/gray_400"/>
+                    android:textColorHint="@color/gray_400" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Nút Đăng ký -->
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/RegisterButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/RegisterButton"
-                android:text="Đăng ký"
+                android:layout_marginTop="24dp"
                 android:backgroundTint="@color/teal_700"
                 android:paddingVertical="14dp"
-                android:layout_marginTop="24dp"
-                app:cornerRadius="8dp"
-                android:textStyle="bold"/>
+                android:text="Đăng ký"
+                android:textStyle="bold"
+                app:cornerRadius="8dp" />
 
-            <!-- Dải phân cách -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:layout_marginTop="24dp"
                 android:gravity="center_vertical"
-                android:layout_marginTop="24dp">
+                android:orientation="horizontal">
+
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"
                     android:layout_weight="1"
-                    android:background="@color/gray_600"/>
+                    android:background="@color/gray_600" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
                     android:text="hoặc đăng ký với"
-                    android:textColor="@color/gray_400"
-                    android:layout_marginHorizontal="16dp"/>
+                    android:textColor="@color/gray_400" />
+
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"
                     android:layout_weight="1"
-                    android:background="@color/gray_600"/>
+                    android:background="@color/gray_600" />
             </LinearLayout>
 
-            <!-- Nút Đăng ký Google -->
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/RegisterGoogle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/RegisterGoogle"
-                android:text="Google"
+                android:layout_marginTop="24dp"
                 android:backgroundTint="@color/gray_800"
+                android:paddingVertical="14dp"
+                android:text="Google"
                 android:textColor="@color/gray_200"
+                app:cornerRadius="8dp"
                 app:icon="@drawable/ic_google_logo"
                 app:iconGravity="textStart"
                 app:iconTint="@null"
-                android:paddingVertical="14dp"
-                android:layout_marginTop="24dp"
-                app:cornerRadius="8dp"
                 app:strokeColor="@color/gray_600"
-                app:strokeWidth="1dp"/>
+                app:strokeWidth="1dp" />
 
-            <!-- Link Đăng nhập -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="24dp">
+                android:layout_marginTop="24dp"
+                android:orientation="horizontal">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Đã có tài khoản? "
-                    android:textColor="@color/gray_400"/>
+                    android:textColor="@color/gray_400" />
+
                 <TextView
+                    android:id="@+id/LoginLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:id="@+id/LoginLink"
                     android:text="Đăng nhập"
                     android:textColor="@color/teal_400"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold" />
             </LinearLayout>
 
         </LinearLayout>
