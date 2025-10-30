@@ -1,4 +1,4 @@
-package com.example.sonicpost.ui.main
+package com.example.sonicpost.ui.fragment
 
 import android.os.Bundle
 import androidx.fragment.app.Fragment

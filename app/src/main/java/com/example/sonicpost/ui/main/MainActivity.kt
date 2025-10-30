@@ -51,7 +51,7 @@ class MainActivity : AppCompatActivity() {
                      //signOut() // Gọi hàm mới ở đây nếu bạn muốn test
 
                     // chính thức
-                    startActivity(Intent(this, HomeActivity::class.java))
+                    startActivity(Intent(this, DashboardActivity::class.java))
                     finish()
                 }else{
                     // chuyên sang màn hình login

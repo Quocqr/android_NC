@@ -5,8 +5,6 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -19,14 +17,12 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.gms.common.api.ApiException
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import android.util.Log as log
 
@@ -213,8 +209,8 @@ class LoginActivity : AppCompatActivity() {
 // cập nhật ui khi đăng nhập thành công
     private fun updateUI() {
             Toast.makeText(this, "Chào mừng", Toast.LENGTH_SHORT).show()
-            // CHÚ Ý: Chuyển sang HomeActivity hoặc MainActivity tùy theo tên bạn đặt
-            val intent = Intent(this, HomeActivity::class.java)
+            // CHÚ Ý: Chuyển sang DashboardActivity hoặc MainActivity tùy theo tên bạn đặt
+            val intent = Intent(this, DashboardActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
             finish()

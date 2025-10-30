@@ -30,11 +30,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sonicpost">
+
+
         <activity
             android:name=".ui.main.ForgotPasswordActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.main.HomeActivity"
+            android:name=".ui.main.DashboardActivity"
             android:exported="false" />
         <activity
             android:name=".ui.main.DialogUploadMusic"
