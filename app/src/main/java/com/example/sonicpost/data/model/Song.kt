@@ -11,6 +11,7 @@ data class Song(
     val text: String="",
     val albumId: String? = null, // Có thể null nếu là single
     val genreId: String = "",
+    val photoUrl: String = "",
     val fileUrl: String = "",
     val duration: Long = 0L ,// Lưu dưới dạng mili giây hoặc giây
     val createAt:Timestamp = Timestamp.now(),
