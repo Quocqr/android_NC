@@ -31,7 +31,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Sonicpost">
 
-
+        <activity android:name=".ui.HomeFeedActivity" />
         <activity
             android:name=".ui.main.ForgotPasswordActivity"
             android:exported="false" />
