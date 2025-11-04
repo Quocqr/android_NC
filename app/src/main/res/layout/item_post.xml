@@ -147,7 +147,7 @@
                     android:id="@+id/iconLike"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:src="@drawable/ic_like"/>
+                    android:src="@drawable/ic_like_outline"/>
                 <TextView
                     android:id="@+id/txtLikes"
                     android:layout_width="wrap_content"
