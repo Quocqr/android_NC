@@ -10,9 +10,9 @@
 
     />
     <item
-        android:title="PlayList"
-        android:id="@+id/playlist"
-        android:icon="@drawable/ic_playlist_subscriptions_24dp"
+        android:title="Library"
+        android:id="@+id/library"
+        android:icon="@drawable/ic_library_music"
          />
     <item
         android:title="Search"
