@@ -9,5 +9,6 @@ data class Playlist(
     val userId: String = "",
     val name: String = "",
     val createdAt: Timestamp = Timestamp(Date()),
-    val songIds: List<String> = emptyList() // Mảng các ID bài hát
+    val songIds: List<String> = emptyList(),
+    val photoUrl: String = ""
 )

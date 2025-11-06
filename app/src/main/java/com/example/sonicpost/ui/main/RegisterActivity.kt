@@ -15,7 +15,6 @@ import com.example.sonicpost.data.model.User
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
-import com.example.sonicpost.ui.HomeFeedActivity
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.material.textfield.TextInputEditText
@@ -159,47 +158,49 @@ class RegisterActivity : AppCompatActivity() {
     }
 
     private fun registerUser(name: String, email: String, password: String) {
-        auth.createUserWithEmailAndPassword(email, password).addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                val firebaseUser = auth.currentUser
-                // Thêm một bước kiểm tra để đảm bảo an toàn
-                if (firebaseUser == null) {
-                    log.e("Register", "User creation successful but currentUser is null.")
-                    Toast.makeText(this, "Đã xảy ra lỗi không xác định.", Toast.LENGTH_LONG).show()
+        val normalizedEmail = email.trim().lowercase() // Chuẩn hóa email
+
+        // kiểm tra email đã tồn tại chưa
+        auth.fetchSignInMethodsForEmail(normalizedEmail)
+            .addOnCompleteListener { checkTask ->
+                if (!checkTask.isSuccessful) {
+                    Toast.makeText(this, "Lỗi kiểm tra email: ${checkTask.exception?.message}", Toast.LENGTH_LONG).show()
                     return@addOnCompleteListener
                 }
 
-                val profileUpdates = UserProfileChangeRequest.Builder()
-                    .setDisplayName(name)
-                    .build()
+                val methods = checkTask.result?.signInMethods
+                if (!methods.isNullOrEmpty()) {
+                    // Email đã tồn tại -> chặn đăng ký mới
+                    Toast.makeText(this, "Email đã được đăng ký. Vui lòng đăng nhập.", Toast.LENGTH_LONG).show()
+                    return@addOnCompleteListener
+                }
 
-                // Cập nhật profile. Dù thành công hay thất bại, ta vẫn sẽ tiến hành lưu vào Firestore.
-                firebaseUser.updateProfile(profileUpdates).addOnCompleteListener { updateTask ->
-                    if (!updateTask.isSuccessful) {
-                        // Ghi log cảnh báo nếu cập nhật profile thất bại, nhưng không dừng lại.
-                        log.w("Register", "Failed to update user profile.", updateTask.exception)
-                    } else {
-                        log.d("Register", "User profile updated successfully.")
-                    }
+                // ✅ Bước 2: nếu email chưa có, tiến hành tạo user
+                auth.createUserWithEmailAndPassword(normalizedEmail, password)
+                    .addOnCompleteListener { createTask ->
+                        if (createTask.isSuccessful) {
+                            val firebaseUser = auth.currentUser ?: return@addOnCompleteListener
 
-                    // SỬA LỖI: Luôn khởi chạy coroutine để lưu vào Firestore sau khi việc cập nhật profile hoàn tất.
-                    // Bằng cách này, `saveUserToFirestore` luôn được gọi trong một coroutine scope hợp lệ.
-                    lifecycleScope.launch {
-                        if (saveUserToFirestore(firebaseUser)) {
-                            // Lưu thành công -> Điều hướng
-                            Toast.makeText(this@RegisterActivity, "Đăng ký thành công", Toast.LENGTH_SHORT).show()
-                            goToHomeActivity()
+                            val profileUpdates = UserProfileChangeRequest.Builder()
+                                .setDisplayName(name)
+                                .build()
+
+                            firebaseUser.updateProfile(profileUpdates)
+
+                            lifecycleScope.launch {
+                                if (saveUserToFirestore(firebaseUser)) {
+                                    Toast.makeText(this@RegisterActivity, "Đăng ký thành công", Toast.LENGTH_SHORT).show()
+                                    goToHomeActivity()
+                                } else {
+                                    Toast.makeText(this@RegisterActivity, "Lỗi khi lưu thông tin người dùng", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         } else {
-                            // Lưu thất bại -> Hiển thị lỗi
-                            Toast.makeText(this@RegisterActivity, "Lỗi khi lưu thông tin người dùng", Toast.LENGTH_SHORT).show()
+                            val message = createTask.exception?.message ?: "Đăng ký thất bại."
+                            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                         }
                     }
-                }
-            } else {
-                log.w("Register", "createUserWithEmail:failure", task.exception)
-                Toast.makeText(this, "Đăng ký thất bại: ${task.exception?.message}", Toast.LENGTH_LONG).show()
             }
-        }
     }
 
     private fun firebaseAuthWithGoogle(idToken: String) {
@@ -259,7 +260,7 @@ class RegisterActivity : AppCompatActivity() {
     }
 
     private fun goToHomeActivity() {
-        val intent = Intent(this@RegisterActivity, HomeFeedActivity::class.java)
+        val intent = Intent(this@RegisterActivity, DashboardActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()

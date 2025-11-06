@@ -2,131 +2,131 @@ package com.example.sonicpost.ui.fragment
 
 import android.app.Dialog
 import android.os.Bundle
-import android.util.Log
 import android.view.*
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.sonicpost.R
+import com.example.sonicpost.data.Repository.PostRepository
+import com.example.sonicpost.data.model.Comment
 import com.example.sonicpost.ui.adapter.CommentAdapter
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import java.util.*
+import kotlinx.coroutines.launch
 
-class CommentDialogFragment(private val postId: String) : DialogFragment() {
+class CommentDialogFragment(private val postId: String) : BottomSheetDialogFragment()
+{
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var edtComment: EditText
     private lateinit var btnSend: ImageView
     private lateinit var adapter: CommentAdapter
-    private val commentList = mutableListOf<Map<String, Any>>()
-    private val firestore = FirebaseFirestore.getInstance()
+    private val commentList = mutableListOf<Comment>()
+    // Sử dụng repository mới
+    private val postRepository = PostRepository()
     private val auth = FirebaseAuth.getInstance()
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val dialog = super.onCreateDialog(savedInstanceState)
-        dialog.window?.apply {
-            setBackgroundDrawableResource(android.R.color.transparent)
-            attributes.windowAnimations = R.style.DialogAnimation
-            setGravity(Gravity.BOTTOM)
-        }
-        return dialog
-    }
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            (resources.displayMetrics.heightPixels * 0.7).toInt()
-        )
+        // Lấy dialog hiện tại và ép kiểu về BottomSheetDialog
+        val dialog = dialog as? BottomSheetDialog
+        // Lấy view bottom sheet từ dialog
+        val bottomSheet = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+
+        bottomSheet?.let { sheet ->
+            // Lấy behavior của bottom sheet
+            val behavior = BottomSheetBehavior.from(sheet)
+
+            // Thiết lập chiều cao mong muốn. Ví dụ: 70% chiều cao màn hình
+            val displayMetrics = resources.displayMetrics
+            val height = (displayMetrics.heightPixels * 0.7).toInt()
+
+            // Đặt chiều cao cho view
+            sheet.layoutParams.height = height
+
+            // Mở rộng bottom sheet ngay khi hiển thị
+            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+            // Ngăn người dùng kéo xuống để ẩn nếu muốn cố định chiều cao
+            // behavior.isHideable = false
+        }
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        val view = inflater.inflate(R.layout.dialog_comment, container, false)
 
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val view = inflater.inflate(R.layout.dialog_comment, container, false)
         recyclerView = view.findViewById(R.id.recyclerComments)
         edtComment = view.findViewById(R.id.edtComment)
         btnSend = view.findViewById(R.id.btnSend)
 
         adapter = CommentAdapter(commentList)
-        recyclerView.layoutManager = LinearLayoutManager(context)
+        recyclerView.layoutManager = LinearLayoutManager(context).apply {
+            stackFromEnd = true // Tùy chọn: hiển thị comment mới nhất ở dưới cùng
+        }
         recyclerView.adapter = adapter
 
-        loadComments()
+        setupCommentsObserver() // Bắt đầu lắng nghe
         setupSendButton()
 
         return view
     }
 
-    // ✅ Gửi comment lên Firestore
     private fun setupSendButton() {
         btnSend.setOnClickListener {
             val text = edtComment.text.toString().trim()
             if (text.isNotEmpty()) {
                 val user = auth.currentUser
-                val newComment = mapOf(
-                    "text" to text,
-                    "userName" to (user?.displayName ?: "Ẩn danh"),
-                    "userId" to (user?.uid ?: "unknown"),
-                    "createdAt" to Date()
+                if (user == null) {
+                    Toast.makeText(context, "Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+
+                // Tạo đối tượng Comment mới
+                val newComment = Comment(
+                    userId = auth.currentUser?.uid ?: "",
+                    userName = auth.currentUser?.displayName ?: "Ẩn danh",
+                    text = text,
+                    createdAt = System.currentTimeMillis()
                 )
 
-                firestore.collection("post")
-                    .document(postId)
-                    .collection("comments")
-                    .add(newComment)
-                    .addOnSuccessListener {
+                // Gửi lên thông qua Repository
+                lifecycleScope.launch {
+                    val success = postRepository.addComment(postId, newComment)
+                    if (success) {
                         edtComment.text.clear()
-                        Log.d("CommentDialog", "Thêm comment thành công!")
+                        // Không cần cập nhật list thủ công vì Flow sẽ tự động làm điều đó
+                    } else {
+                        Toast.makeText(context, "Gửi thất bại", Toast.LENGTH_SHORT).show()
                     }
-                    .addOnFailureListener { e ->
-                        Log.e("CommentDialog", "Lỗi khi thêm comment", e)
-                    }
+                }
             }
         }
     }
 
-    // ✅ Lắng nghe & tải dữ liệu comment theo thời gian thực
-    private fun loadComments() {
-        firestore.collection("post")
-            .document(postId)
-            .collection("comments")
-            .orderBy("createdAt", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Log.e("CommentDialog", "❌ Lỗi load comment", error)
-                    return@addSnapshotListener
-                }
-
-                if (snapshot == null || snapshot.isEmpty) {
-                    Log.d("CommentDialog", "⚠️ Không có comment nào trong postId: $postId")
+    private fun setupCommentsObserver() {
+        // Sử dụng repeatOnLifecycle để lắng nghe Flow một cách an toàn
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                postRepository.getCommentsFlow(postId).collect { comments ->
                     commentList.clear()
+                    commentList.addAll(comments)
                     adapter.notifyDataSetChanged()
-                    return@addSnapshotListener
+                    // Cuộn xuống comment mới nhất
+                    if (commentList.isNotEmpty()) {
+                        recyclerView.smoothScrollToPosition(commentList.size - 1)
+                    }
                 }
-
-                Log.d("CommentDialog", "✅ Số comment tải được: ${snapshot.size()}")
-
-                commentList.clear()
-                for (doc in snapshot.documents) {
-                    val comment = mapOf(
-                        "userId" to (doc.getString("userId") ?: ""),
-                        "userName" to (doc.getString("userName") ?: "Ẩn danh"),
-                        "text" to (doc.getString("text") ?: "")
-                    )
-                    Log.d("CommentDialog", "➡️ Comment: $comment")
-                    commentList.add(comment)
-                }
-
-                adapter.notifyDataSetChanged()
-                recyclerView.scrollToPosition(commentList.size - 1)
             }
+        }
     }
 }

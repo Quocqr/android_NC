@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sử dụng ConstraintLayout để dễ dàng căn chỉnh các thành phần phức tạp -->
+
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -9,8 +9,7 @@
     android:background="@drawable/gradient_background"
     tools:context=".ui.main.LoginActivity">
 
-    <!-- Khung đăng nhập chính, tương đương với .form-container trong HTML -->
-    <!-- Tôi sử dụng LinearLayout thay vì CardView để áp dụng background tùy chỉnh -->
+
     <LinearLayout
         android:id="@+id/form_container"
         android:layout_width="0dp"

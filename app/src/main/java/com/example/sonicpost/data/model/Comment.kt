@@ -4,5 +4,5 @@ data class Comment(
     val userId: String = "",
     val text: String = "",
     val userName: String = "",
-    val createdAt: String = ""
+    val createdAt: Long = System.currentTimeMillis()
 )

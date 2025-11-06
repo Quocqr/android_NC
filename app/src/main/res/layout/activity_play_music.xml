@@ -2,6 +2,7 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/play_music_gradient_bg"
@@ -131,8 +132,8 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Phát ngẫu nhiên"
-            app:srcCompat="@drawable/shuffle"
+            android:contentDescription="Phát lặp lại "
+            app:srcCompat="@drawable/ic_repeat"
             app:tint="?attr/colorControlNormal" />
 
         <ImageButton
