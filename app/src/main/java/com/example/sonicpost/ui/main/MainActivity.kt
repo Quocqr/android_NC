@@ -16,7 +16,6 @@ import com.example.sonicpost.utils.PermissionsUtil
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.lifecycleScope // Cần import nếu chưa có
-import com.example.sonicpost.ui.HomeFeedActivity
 import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
 
@@ -52,7 +51,7 @@ class MainActivity : AppCompatActivity() {
                      //signOut() // Gọi hàm mới ở đây nếu bạn muốn test
 
                     // chính thức
-                    startActivity(Intent(this, HomeFeedActivity::class.java))
+                    startActivity(Intent(this, DashboardActivity::class.java))
                     finish()
                 }else{
                     // chuyên sang màn hình login

@@ -17,6 +17,7 @@ import com.example.sonicpost.data.Repository.ArtistRepository
 import com.example.sonicpost.data.Repository.UserIdAlreadyLinkedException
 import com.example.sonicpost.data.Repository.UserRepository
 import com.example.sonicpost.data.model.Artist
+import com.example.sonicpost.ui.fragment.HomeFeedFragment
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.example.sonicpost.ui.fragment.LibraryFragment
 import com.example.sonicpost.ui.fragment.MiniPlayerFragment
@@ -55,7 +56,7 @@ class DashboardActivity : AppCompatActivity() {
         viewModel.initializeController(applicationContext)
 
         if (savedInstanceState == null) {
-            loadFragment(TestFragment(), R.id.fragment_container)
+            loadFragment(HomeFeedFragment(), R.id.fragment_container)
         }
 
         setupBottomNavigation()
@@ -119,7 +120,7 @@ class DashboardActivity : AppCompatActivity() {
         bottomNavigationView?.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.home -> {
-                    loadFragment(TestFragment(), R.id.fragment_container)
+                    loadFragment(HomeFeedFragment(), R.id.fragment_container)
                     true
                 }
                 R.id.library ->{

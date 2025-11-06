@@ -56,7 +56,7 @@ class MiniPlayerFragment : Fragment() {
 
         gestureDetector = GestureDetectorCompat(requireContext(), SwipeGestureListener())
 
-        //Cho phép cả swipe và click hoạt động
+
         view.setOnTouchListener { v, event ->
             // Xử lý gesture trước
             val gestureHandled = gestureDetector.onTouchEvent(event)

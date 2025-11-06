@@ -12,10 +12,10 @@ import kotlinx.coroutines.tasks.await
  */
 class PlaylistRepository {
 
-    // Lấy các tham chiếu (references) từ FirebaseManager
+
     private val playlistCollection = FirebaseManager.getCollection(Playlist::class)
     private val songCollection = FirebaseManager.getCollection(Song::class)
-    // 🆕 Thêm tham chiếu đến Firestore DB để dùng Transaction
+
     private val firestoreDb = FirebaseManager.firestoreDb
     private val TAG = "PlaylistRepository"
 

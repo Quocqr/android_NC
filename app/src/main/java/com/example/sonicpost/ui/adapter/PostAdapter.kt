@@ -10,18 +10,21 @@ import com.bumptech.glide.Glide
 import com.example.sonicpost.R
 import com.example.sonicpost.data.model.Post
 import com.example.sonicpost.utils.TimeUtils
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.common.MediaItem
-import androidx.fragment.app.FragmentActivity
-import com.example.sonicpost.ui.fragment.CommentDialogFragment
+
+interface OnPostInteractionListener {
+    fun onLikeClicked(post: Post, position: Int)
+    fun onCommentClicked(post: Post)
+    fun onPlayMusicClicked(post: Post)
+}
 
 class PostAdapter(
     private val context: Context,
-    private val postList: MutableList<Post>
+    private val postList: MutableList<Post>,
+    private val listener: OnPostInteractionListener
 ) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
+    private var currentPlayingSongId: String? = null
+    private var isPlayerPlaying: Boolean = false
 
-    private var exoPlayer: ExoPlayer? = null
-    private var currentlyPlayingUrl: String? = null
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PostViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_post, parent, false)
@@ -31,6 +34,7 @@ class PostAdapter(
     override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
         val post = postList[position]
 
+        // --- BIND DATA ---
         holder.txtUserName.text = post.userName
         holder.txtCaption.text = post.caption
         holder.txtTimeAgo.text = TimeUtils.getTimeAgo(post.createdAt)
@@ -48,53 +52,28 @@ class PostAdapter(
             .load(post.imageUrl ?: R.drawable.ic_music_placeholder)
             .into(holder.imgMusicThumb)
 
-        // Cập nhật icon like theo trạng thái ban đầu
-        if (post.isLiked) {
-            holder.iconLike.setImageResource(R.drawable.ic_like_filled)
+        updateLikeIcon(holder.iconLike, post.isLiked)
+
+        // --- SỰ KIỆN CLICK ---
+        if (post.id == currentPlayingSongId && isPlayerPlaying) {
+            holder.btnPlayMusic.setImageResource(R.drawable.ic_pause)
         } else {
-            holder.iconLike.setImageResource(R.drawable.ic_like_outline)
+            holder.btnPlayMusic.setImageResource(R.drawable.outline_play_arrow_24)
         }
-
-        // Nút Like
         holder.layoutLike.setOnClickListener {
-            if (post.isLiked) {
-                // Nếu đã like → bỏ like
-                post.isLiked = false
-                post.likes -= 1
-                holder.iconLike.setImageResource(R.drawable.ic_like_outline)
-            } else {
-                // Nếu chưa like → like
-                post.isLiked = true
-                post.likes += 1
-                holder.iconLike.setImageResource(R.drawable.ic_like_filled)
-            }
-
-            // Cập nhật giao diện và thông báo
-            holder.txtLikes.text = post.likes.toString()
-            Toast.makeText(
-                context,
-                if (post.isLiked) "Đã thích bài viết ❤️" else "Đã bỏ thích 💔",
-                Toast.LENGTH_SHORT
-            ).show()
+            listener.onLikeClicked(post, position)
         }
 
-        // Nút Comment
         holder.layoutComment.setOnClickListener {
-            val dialog = CommentDialogFragment(post.id)
-            val activity = context as FragmentActivity
-            dialog.show(activity.supportFragmentManager, "CommentDialog")
+            listener.onCommentClicked(post)
         }
 
-        // Play / Pause button
+        // 🆕 Cập nhật sự kiện nút Play
         holder.btnPlayMusic.setOnClickListener {
             if (post.musicUrl != null) {
-                if (currentlyPlayingUrl == post.musicUrl) {
-                    pauseMusic()
-                } else {
-                    playMusic(post.musicUrl!!)
-                    Toast.makeText(context, "Đang phát: ${post.musicTitle}", Toast.LENGTH_SHORT).show()
-                    currentlyPlayingUrl = post.musicUrl
-                }
+                // Gọi ngược về Fragment để xử lý phát nhạc bằng ViewModel
+                listener.onPlayMusicClicked(post)
+
             } else {
                 Toast.makeText(context, "Không có tệp âm thanh", Toast.LENGTH_SHORT).show()
             }
@@ -103,24 +82,23 @@ class PostAdapter(
 
     override fun getItemCount(): Int = postList.size
 
-    private fun playMusic(url: String) {
-        if (exoPlayer == null) {
-            exoPlayer = ExoPlayer.Builder(context).build()
-        }
-        exoPlayer!!.apply {
-            stop()
-            setMediaItem(MediaItem.fromUri(url))
-            prepare()
-            play()
-        }
+    private fun updateLikeIcon(imageView: ImageView, isLiked: Boolean) {
+        imageView.setImageResource(if (isLiked) R.drawable.ic_like_filled else R.drawable.ic_like_outline)
     }
 
-    private fun pauseMusic() {
-        exoPlayer?.pause()
-        currentlyPlayingUrl = null
+    // Hàm updatePostItem vẫn giữ lại nếu cần
+    fun updatePostItem(position: Int) {
+        notifyItemChanged(position)
     }
+    fun updatePlaybackState(currentSongId: String?, isPlaying: Boolean) {
+        this.currentPlayingSongId = currentSongId
+        this.isPlayerPlaying = isPlaying
+        notifyDataSetChanged()
+    }
+
 
     inner class PostViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        // ... (Các view giữ nguyên)
         val imgUserAvatar: ImageView = itemView.findViewById(R.id.imgUserAvatar)
         val txtUserName: TextView = itemView.findViewById(R.id.txtUserName)
         val txtTimeAgo: TextView = itemView.findViewById(R.id.txtTimeAgo)

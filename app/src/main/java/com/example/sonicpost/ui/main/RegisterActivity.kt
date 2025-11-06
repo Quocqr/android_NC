@@ -15,7 +15,6 @@ import com.example.sonicpost.data.model.User
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
-import com.example.sonicpost.ui.HomeFeedActivity
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.material.textfield.TextInputEditText
@@ -261,7 +260,7 @@ class RegisterActivity : AppCompatActivity() {
     }
 
     private fun goToHomeActivity() {
-        val intent = Intent(this@RegisterActivity, HomeFeedActivity::class.java)
+        val intent = Intent(this@RegisterActivity, DashboardActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()

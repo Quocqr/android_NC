@@ -3,6 +3,7 @@ package com.example.sonicpost.viewmodel
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
@@ -23,323 +24,274 @@ import kotlinx.coroutines.launch
 
 class MusicPlayerViewModel : ViewModel() {
     private var mediaController: MediaController? = null
+    private val TAG = "MusicPlayerViewModel"
+
+    // --- STATE FLOWS ---
 
     // Trạng thái Play/Pause
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
-    // Bài hát hiện tại (dưới dạng MediaMetadata)
+    // Metadata bài hát hiện tại (Title, Artist, Artwork...)
     private val _currentSong = MutableStateFlow<MediaMetadata?>(null)
     val currentSong: StateFlow<MediaMetadata?> = _currentSong.asStateFlow()
 
-    //  Tiến trình hiện tại (tính bằng mili giây)
+    //  ID bài hát hiện tại (Dùng để so sánh trong Adapter)
+    private val _currentMediaId = MutableStateFlow<String?>(null)
+    val currentMediaId: StateFlow<String?> = _currentMediaId.asStateFlow()
+
+    // Tiến trình hiện tại (ms)
     private val _currentPosition = MutableStateFlow(0L)
     val currentPosition: StateFlow<Long> = _currentPosition.asStateFlow()
 
-    //  Tổng thời lượng (tính bằng mili giây)
+    // Tổng thời lượng (ms)
     private val _totalDuration = MutableStateFlow(0L)
     val totalDuration: StateFlow<Long> = _totalDuration.asStateFlow()
 
-    //  Tốc độ phát hiện tại
+    // Tốc độ phát
     private val _playbackSpeed = MutableStateFlow(1.0f)
     val playbackSpeed: StateFlow<Float> = _playbackSpeed.asStateFlow()
 
+    // Chế độ lặp lại và phát ngẫu nhiên
     private val _repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
     val repeatMode: StateFlow<Int> = _repeatMode.asStateFlow()
     private val _isShuffleModeEnabled = MutableStateFlow(false)
     val isShuffleModeEnabled: StateFlow<Boolean> = _isShuffleModeEnabled.asStateFlow()
 
-    //  Job coroutine để cập nhật tiến trình
+    // Job cập nhật tiến trình
     private var positionUpdateJob: Job? = null
 
-
-    // === LISTENER ĐỂ CẬP NHẬT STATE TỪ SERVICE ===
+    // --- PLAYER LISTENER ---
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _isPlaying.value = isPlaying
+            if (isPlaying) startPositionUpdates() else stopPositionUpdates()
+        }
 
-            // Bắt đầu hoặc dừng job cập nhật tiến trình
-            if (isPlaying) {
-                startPositionUpdates()
-            } else {
-                stopPositionUpdates()
+        //  Bắt sự kiện chuyển bài để cập nhật ID và Metadata
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            _currentMediaId.value = mediaItem?.mediaId
+            _currentSong.value = mediaItem?.mediaMetadata
+            updateDuration()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            updateDuration() // Cập nhật duration khi state thay đổi (VD: READY)
+            when (playbackState) {
+                Player.STATE_IDLE -> {
+                    // Chỉ reset nếu thực sự dừng (không phải do lỗi tạm thời)
+                    if (!isPlaying.value) resetState()
+                }
+                Player.STATE_ENDED -> {
+                    // Khi kết thúc danh sách phát
+                    if (!isPlaying.value) resetState()
+                }
+                Player.STATE_READY -> {
+                    // Đồng bộ lại trạng thái nếu cần thiết
+                    if (_currentMediaId.value == null) {
+                        _currentMediaId.value = mediaController?.currentMediaItem?.mediaId
+                        _currentSong.value = mediaController?.mediaMetadata
+                    }
+                }
             }
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-            // Cập nhật metadata bài hát khi thay đổi
-            if (mediaController?.playbackState != Player.STATE_IDLE &&
-                mediaController?.playbackState != Player.STATE_ENDED) {
-                _currentSong.value = mediaMetadata
-            }
+            // Cập nhật metadata nếu nó thay đổi giữa chừng (ví dụ: load thêm ảnh bìa chất lượng cao)
+            _currentSong.value = mediaMetadata
         }
 
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            when (playbackState) {
-                // Reset khi kết thúc hoặc không có bài hát
-                Player.STATE_ENDED, Player.STATE_IDLE -> {
-                    _currentSong.value = null
-                    _isPlaying.value = false
-                    //  Reset thời gian
-                    _currentPosition.value = 0L
-                    _totalDuration.value = 0L
-                }
-                // Sẵn sàng phát - cập nhật metadata và thời lượng
-                Player.STATE_READY -> {
-                    mediaController?.mediaMetadata?.let {
-                        _currentSong.value = it
-                    }
-                    //  Cập nhật tổng thời lượng khi bài hát sẵn sàng
-                    _totalDuration.value = mediaController?.duration ?: 0L
-                }
-            }
-        }
-
-        //  Lắng nghe thay đổi tốc độ phát từ service
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-            // Cập nhật tốc độ phát
             _playbackSpeed.value = playbackParameters.speed
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            _repeatMode.value = repeatMode
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            _isShuffleModeEnabled.value = shuffleModeEnabled
         }
     }
 
-    // === HÀM KHỞI TẠO VÀ HỦY ===
+    private fun updateDuration() {
+        _totalDuration.value = mediaController?.duration?.takeIf { it > 0 } ?: 0L
+    }
 
+    private fun resetState() {
+        _currentSong.value = null
+        _currentMediaId.value = null
+        _isPlaying.value = false
+        _currentPosition.value = 0L
+        _totalDuration.value = 0L
+    }
+
+    // --- INITIALIZATION ---
     fun initializeController(context: Context) {
-        if (mediaController != null) return // Đã kết nối rồi
+        if (mediaController != null) return
 
         val sessionToken = SessionToken(context, ComponentName(context, MusicService::class.java))
         val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
 
         controllerFuture.addListener(
             {
-                mediaController = controllerFuture.get()
-                mediaController?.addListener(playerListener)
-
-                //CHỈ ĐỌC TRẠNG THÁI
-                // Lấy trạng thái hiện tại từ service và cập nhật StateFlow
-
-                val currentState = mediaController?.playbackState ?: Player.STATE_IDLE
-
-                if (currentState == Player.STATE_IDLE || currentState == Player.STATE_ENDED) {
-                    // Service không phát gì
-                    _currentSong.value = null
-                    _isPlaying.value = false
-                    _currentPosition.value = 0L
-                    _totalDuration.value = 0L
-                    _playbackSpeed.value = 1.0f
-                    _repeatMode.value = Player.REPEAT_MODE_OFF
-                    _isShuffleModeEnabled.value = false
-                } else {
-                    // Service đang ở STATE_READY, STATE_BUFFERING (hoặc đang tạm dừng)
-                    _currentSong.value = mediaController?.mediaMetadata
-                    _isPlaying.value = mediaController?.isPlaying ?: false
-                    _totalDuration.value = mediaController?.duration ?: 0L
-                    _currentPosition.value = mediaController?.currentPosition ?: 0L
-                    _playbackSpeed.value = mediaController?.playbackParameters?.speed ?: 1.0f
-                    _repeatMode.value = mediaController?.repeatMode ?: Player.REPEAT_MODE_OFF
-                    _isShuffleModeEnabled.value = mediaController?.shuffleModeEnabled ?: false
-
-                    // Nếu đang phát, bắt đầu polling
-                    if (_isPlaying.value) {
-                        startPositionUpdates()
-                    }
+                try {
+                    mediaController = controllerFuture.get()
+                    mediaController?.addListener(playerListener)
+                    syncInitialState()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to connect to MediaController", e)
                 }
             },
             MoreExecutors.directExecutor()
         )
     }
 
+    private fun syncInitialState() {
+        val controller = mediaController ?: return
+        val state = controller.playbackState
 
-    //  Hàm bắt đầu polling vị trí
+        if (state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
+            if (!controller.isPlaying) resetState()
+        } else {
+            _currentMediaId.value = controller.currentMediaItem?.mediaId
+            _currentSong.value = controller.mediaMetadata
+            _isPlaying.value = controller.isPlaying
+            _currentPosition.value = controller.currentPosition
+            _playbackSpeed.value = controller.playbackParameters.speed
+            _repeatMode.value = controller.repeatMode
+            _isShuffleModeEnabled.value = controller.shuffleModeEnabled
+            updateDuration()
+            if (controller.isPlaying) startPositionUpdates()
+        }
+    }
+
+    // --- POSITION UPDATES ---
     private fun startPositionUpdates() {
-        stopPositionUpdates() // Hủy job cũ nếu có
+        stopPositionUpdates()
         positionUpdateJob = viewModelScope.launch {
             while (_isPlaying.value) {
-                mediaController?.currentPosition?.let {
-                    _currentPosition.value = it
-                }
-                delay(500L) // Cập nhật mỗi 500ms (bạn có thể đổi thành 1000ms)
+                _currentPosition.value = mediaController?.currentPosition ?: 0L
+                delay(500L)
             }
         }
     }
 
-    //  Hàm dừng polling
     private fun stopPositionUpdates() {
         positionUpdateJob?.cancel()
         positionUpdateJob = null
     }
 
-    // HÀM NÀY DÙNG KHI USER MUỐN TẮT NHẠC
+    // --- CLEANUP ---
     fun stopAndClearPlayer() {
-        stopPositionUpdates()
-        mediaController?.stop() // <-- Lệnh dừng
+        mediaController?.stop()
         mediaController?.clearMediaItems()
-        // Không release ở đây, listener sẽ nhận state và tự reset
+        // State sẽ tự reset thông qua listener (onPlaybackStateChanged -> STATE_IDLE)
     }
 
-    // Hàm chỉ để ngắt kết nối
-    private fun disconnectController() {
-        stopPositionUpdates()
-        mediaController?.removeListener(playerListener)
-        mediaController?.release() // Chỉ giải phóng controller, không dừng service
-        mediaController = null
-    }
-
-    // onCleared() chỉ ngắt kết nối, không dừng nhạc
     override fun onCleared() {
-        disconnectController()
+        mediaController?.removeListener(playerListener)
+        mediaController?.release()
+        mediaController = null
         super.onCleared()
     }
 
-    // === CÁC HÀM ĐIỀU KHIỂN ===
-
+    // --- PLAYBACK CONTROLS ---
     fun playSong(song: Song) {
-        if (mediaController == null) {
-            return
+        val mediaItem = song.toMediaItem()
+        viewModelScope.launch {
+            mediaController?.apply {
+                // Nếu đang phát đúng bài này thì chỉ cần resume (tùy chọn)
+                if (currentMediaItem?.mediaId == song.songId) {
+                    play()
+                    return@launch
+                }
+                stop()
+                setMediaItem(mediaItem)
+                prepare()
+                play()
+            }
         }
+    }
 
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(song.songId)
-            .setUri(song.fileUrl)
+    fun playSongFromList(songs: List<Song>, startIndex: Int) {
+        if (startIndex !in songs.indices) return
+        val mediaItems = songs.map { it.toMediaItem() }
+        viewModelScope.launch {
+            mediaController?.apply {
+                stop()
+                setMediaItems(mediaItems, startIndex, 0L)
+                prepare()
+                play()
+            }
+        }
+    }
+
+    fun pause() = mediaController?.pause()
+    fun resume() = mediaController?.play()
+    fun seekTo(position: Long) {
+        mediaController?.seekTo(position)
+        _currentPosition.value = position // Cập nhật UI ngay lập tức
+    }
+    fun seekForward10s() = seekRelative(10000L)
+    fun seekRewind10s() = seekRelative(-10000L)
+
+    private fun seekRelative(offset: Long) {
+        mediaController?.let {
+            val newPos = (it.currentPosition + offset).coerceIn(0L, it.duration)
+            it.seekTo(newPos)
+            _currentPosition.value = newPos
+        }
+    }
+
+    fun next() {
+        if (mediaController?.hasNextMediaItem() == true) mediaController?.seekToNextMediaItem()
+    }
+    fun previous() {
+        mediaController?.let {
+            // Nếu đã phát hơn 3 giây thì tua lại đầu, ngược lại mới chuyển bài trước
+            if (it.currentPosition > 3000 || !it.hasPreviousMediaItem()) {
+                it.seekTo(0)
+            } else {
+                it.seekToPreviousMediaItem()
+            }
+        }
+    }
+
+    fun toggleShuffleMode() {
+        mediaController?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+    }
+
+    fun toggleRepeatMode() {
+        mediaController?.let {
+            it.repeatMode = when (it.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
+                Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
+                else -> Player.REPEAT_MODE_OFF
+            }
+        }
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        mediaController?.setPlaybackParameters(PlaybackParameters(speed))
+    }
+
+    fun addToPlaylist(songs: List<Song>) {
+        mediaController?.addMediaItems(songs.map { it.toMediaItem() })
+    }
+
+    // --- HELPER ---
+    private fun Song.toMediaItem(): MediaItem {
+        return MediaItem.Builder()
+            .setMediaId(this.songId)
+            .setUri(this.fileUrl)
             .setMediaMetadata(
                 MediaMetadata.Builder()
-                    .setTitle(song.title)
-                    .setArtist(song.artistId)
-                    .setArtworkUri(Uri.parse(song.photoUrl))
+                    .setTitle(this.title)
+                    .setArtist(this.artistId) // Lưu ý: hiển thị có thể là ID nếu chưa convert sang tên
+                    .setArtworkUri(Uri.parse(this.photoUrl))
                     .build()
             )
             .build()
-        // Lệnh điều hiển khi phát bài hát mới
-        viewModelScope.launch {
-            mediaController?.stop()
-            mediaController?.setMediaItem(mediaItem)
-            mediaController?.prepare()
-            mediaController?.play()
-        }
-    }
-    /**
-     * Phát một bài hát từ một danh sách cụ thể.
-     * Đây là hàm chính để xử lý việc phát nhạc từ playlist/album/danh sách yêu thích.
-     * @param songs Danh sách đầy đủ các bài hát.
-     * @param startIndex Chỉ mục (index) của bài hát cần phát đầu tiên.
-     */
-    fun playSongFromList(songs: List<Song>, startIndex: Int) {
-        if (mediaController == null || startIndex < 0 || startIndex >= songs.size) {
-            return
-        }
-
-        // 1. Chuyển List<Song> thành List<MediaItem>
-        val mediaItems = songs.map { song ->
-            MediaItem.Builder()
-                .setMediaId(song.songId)
-                .setUri(song.fileUrl)
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(song.title)
-                        .setArtist(song.artistId)
-                        .setArtworkUri(Uri.parse(song.photoUrl))
-                        .build()
-                )
-                .build()
-        }
-
-        // 2. Gửi lệnh cho Service
-        viewModelScope.launch {
-            mediaController?.stop() // Dừng bài hát hiện tại (nếu có)
-
-            // ⭐️ Quan trọng: Đặt danh sách media items VÀ chỉ mục bắt đầu
-            mediaController?.setMediaItems(mediaItems, startIndex, 0L /* Bắt đầu từ 0ms */)
-
-            mediaController?.prepare()
-            mediaController?.play()
-        }
-    }
-
-
-    fun toggleShuffleMode(){
-        val currentMode = mediaController?.shuffleModeEnabled ?: false
-        mediaController?.shuffleModeEnabled = !currentMode
-        // Listener sẽ tự động cập nhật _isShuffleModeEnabled.value
-    }
-
-
-    fun pause() {
-        mediaController?.pause()
-    }
-
-    fun resume() {
-        mediaController?.play()
-    }
-
-    //  Điều khiển seek bar (thanh tua)
-    fun seekTo(position: Long) {
-        mediaController?.seekTo(position)
-        // Cập nhật UI ngay lập tức để mượt hơn
-        _currentPosition.value = position
-    }
-
-    //  Tua tới 10 giây (như nút btn_forward)
-    fun seekForward10s() {
-        val currentPos = mediaController?.currentPosition ?: 0L
-        val duration = mediaController?.duration ?: 0L
-        // Đảm bảo không tua quá tổng thời lượng
-        val newPos = (currentPos + 10000L).coerceAtMost(duration)
-        seekTo(newPos)
-    }
-
-    //  Tua lùi 10 giây (như nút btn_rewind)
-    fun seekRewind10s() {
-        val currentPos = mediaController?.currentPosition ?: 0L
-        // Đảm bảo không tua về số âm
-        val newPos = (currentPos - 10000L).coerceAtLeast(0L)
-        seekTo(newPos)
-    }
-
-    //  Đặt tốc độ phát
-    fun setPlaybackSpeed(speed: Float) {
-        val params = PlaybackParameters(speed)
-        mediaController?.setPlaybackParameters(params)
-        // StateFlow _playbackSpeed sẽ tự động cập nhật qua listener
-    }
-    // lăp lại bài hát
-    fun toggleRepeatMode() {
-        val currentMode = mediaController?.repeatMode ?: Player.REPEAT_MODE_OFF
-        val nextMode = when (currentMode) {
-            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
-            Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
-            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_OFF
-            else -> Player.REPEAT_MODE_OFF
-        }
-        mediaController?.repeatMode = nextMode
-        // Listener sẽ tự động cập nhật _repeatMode.value
-    }
-    // === Quản lý Danh sách bài hát ====//
-
-    fun addToPlaylist(songs: List<Song>) {
-        val mediaItems = songs.map { song ->
-            MediaItem.Builder()
-                .setMediaId(song.songId)
-                .setUri(song.fileUrl)
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(song.title)
-                        .setArtist(song.artistId)
-                        .setArtworkUri(Uri.parse(song.photoUrl))
-                        .build()
-                )
-                .build()
-        }
-
-        mediaController?.addMediaItems(mediaItems)
-    }
-
-    // Chuyển đến bài hát tiếp theo
-    fun next() {
-        mediaController?.seekToNextMediaItem()
-    }
-
-    // Quay lại bài hát trước
-    fun previous() {
-        mediaController?.seekToPreviousMediaItem()
     }
 }
