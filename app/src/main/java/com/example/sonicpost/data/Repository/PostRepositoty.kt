@@ -1,11 +1,13 @@
 package com.example.sonicpost.data.Repository
 
 import android.util.Log
+import com.example.sonicpost.data.data.Post
 import com.example.sonicpost.data.model.*
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.ValueEventListener
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
@@ -18,6 +20,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
+data class PostFeedResult(
+    val posts: List<Post>,
+    val lastVisibleSnapshot: QuerySnapshot?
+)
 class PostRepository {
 
     private val firestoreDb = FirebaseManager.firestoreDb
@@ -36,7 +42,7 @@ class PostRepository {
     private val TAG = "PostRepository"
 
     // ========================================================================
-    // 📖 READ - TỔNG HỢP DỮ LIỆU (AGGREGATION)
+    // 📖 READ và  TỔNG HỢP DỮ LIỆU (AGGREGATION)
     // ========================================================================
 
     /**
@@ -79,15 +85,17 @@ class PostRepository {
     /**
      * Lấy danh sách Post (News Feed) với kỹ thuật Batch Fetching.
      */
-    suspend fun getFeed(limit: Int = 20, currentUserId: String? = null): List<Post> = coroutineScope {
+    suspend fun getFeed(limit: Int = 20, startAfter: DocumentSnapshot? = null, currentUserId: String? = null): PostFeedResult = coroutineScope {
         try {
             // 1. Lấy danh sách bài hát mới nhất từ Firestore
-            val songs = songCol.orderBy("createAt", Query.Direction.DESCENDING)
-                .limit(limit.toLong())
-                .get().await()
-                .toObjects(Song::class.java)
+            var query = songCol.orderBy("createAt", Query.Direction.DESCENDING)
+            if (startAfter != null) {
+                query = query.startAfter(startAfter)
+            }
+            val snapshot = query.limit(limit.toLong()).get().await()
+            val songs = snapshot.toObjects(Song::class.java)
 
-            if (songs.isEmpty()) return@coroutineScope emptyList()
+            if (songs.isEmpty()){ return@coroutineScope PostFeedResult(emptyList(), snapshot)}
 
             // 2. Chuẩn bị danh sách ID để tải hàng loạt
             val artistIds = songs.map { it.artistId }.filter { it.isNotEmpty() }.distinct()
@@ -109,17 +117,18 @@ class PostRepository {
             val usersMap = fetchUsersByIds(userIds)
 
             // 5. Ghép dữ liệu (In-memory join)
-            songs.map { song ->
+            val posts = songs.map { song ->
+
                 val artist = artistsMap[song.artistId]
                 val user = artist?.let { usersMap[it.userId] }
                 val counter = countersMap[song.songId] ?: SongCounter()
                 val isLiked = likesMap[song.songId] ?: false
-
                 combineToPost(song, artist, user, counter, isLiked)
             }
+            PostFeedResult(posts, snapshot)
         } catch (e: Exception) {
             Log.e(TAG, "Error getting feed: ${e.message}")
-            emptyList()
+            PostFeedResult(emptyList(), null)
         }
     }
 
@@ -130,6 +139,7 @@ class PostRepository {
             id = song.songId,
             userId = artist?.userId ?: "",
             artistId = song.artistId,
+            songId= song.songId,
             userName = user?.name ?: "Unknown User",
             userAvatar = user?.avatar,
             caption = song.text,
@@ -249,6 +259,8 @@ class PostRepository {
                 for (childSnapshot in snapshot.children) {
                     childSnapshot.getValue(Comment::class.java)?.let { comments.add(it) }
                 }
+                // đảo ngược danh sách
+                comments.reverse()
                 // Realtime DB mặc định trả về theo thứ tự key (thời gian nếu dùng push())
                 trySend(comments)
             }
@@ -261,6 +273,7 @@ class PostRepository {
 
         // Lắng nghe tại node comments/{postId}
         val query = commentsRef.child(postId).orderByChild("createdAt")
+
         query.addValueEventListener(listener)
 
         awaitClose { query.removeEventListener(listener) }

@@ -57,6 +57,8 @@ dependencies {
     // --- Lifecycle + Coroutines ---
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    //phân trang
+    implementation(libs.androidx.paging)
 
     // --- Firebase ---
     implementation(platform(libs.firebase.bom))

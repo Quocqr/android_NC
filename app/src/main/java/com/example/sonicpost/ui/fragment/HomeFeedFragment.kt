@@ -1,43 +1,50 @@
 package com.example.sonicpost.ui.fragment
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.paging.LoadState
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.sonicpost.data.Repository.PlaylistRepository
 import com.example.sonicpost.data.Repository.PostRepository
+import com.example.sonicpost.data.data.BasicPlaylist
 import com.example.sonicpost.databinding.FragmentHomeFeedBinding
-import com.example.sonicpost.data.model.Post
+import com.example.sonicpost.data.data.Post
 import com.example.sonicpost.data.model.Song
 import com.example.sonicpost.ui.adapter.OnPostInteractionListener
 import com.example.sonicpost.ui.adapter.PostAdapter
+import com.example.sonicpost.viewmodel.HomeFeedViewModel
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class HomeFeedFragment : Fragment() , OnPostInteractionListener {
+class HomeFeedFragment : Fragment(), OnPostInteractionListener, AddToPlaylistListener {
     private val musicPlayerViewModel: MusicPlayerViewModel by activityViewModels()
+
+    private val homeViewModel: HomeFeedViewModel by viewModels()
 
     private var _binding: FragmentHomeFeedBinding? = null
     private val binding get() = _binding!!
 
     private lateinit var adapter: PostAdapter
-    private val db = FirebaseFirestore.getInstance()
-    private val postRepository = PostRepository()
-    private val posts = mutableListOf<Post>()
+
+
+    private val playlistRepository: PlaylistRepository = PlaylistRepository()
+    private val postRepository: PostRepository = PostRepository() // *** SỬA LỖI 2b ***
+
     private val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
-    private var play : Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -52,73 +59,116 @@ class HomeFeedFragment : Fragment() , OnPostInteractionListener {
 
         setupRecyclerView()
         setupSwipeRefresh()
-        lifecycleScope.launch {
-            loadPosts()
-
-        }
         setupObservers()
+
     }
+
     private fun setupObservers() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
 
-                kotlinx.coroutines.flow.combine(
-                    musicPlayerViewModel.currentMediaId,
-                    musicPlayerViewModel.isPlaying
-                ) { mediaId, isPlaying ->
-                    // mediaId ở đây tự động được hiểu là String?
-                    Pair(mediaId, isPlaying)
-                }.collectLatest { (mediaId, isPlaying) ->
-                    // Không còn lỗi unresolved reference 'mediaId' nữa
-                    adapter.updatePlaybackState(mediaId, isPlaying)
+                launch {
+                    homeViewModel.feedFlow.collectLatest { pagingData ->
+                        adapter.submitData(pagingData)
+                    }
+                }
+
+                launch {
+                    kotlinx.coroutines.flow.combine(
+                        musicPlayerViewModel.currentMediaId,
+                        musicPlayerViewModel.isPlaying
+                    ) { mediaId, isPlaying ->
+                        Pair(mediaId, isPlaying)
+                    }.collectLatest { (mediaId, isPlaying) ->
+                        adapter.updatePlaybackState(mediaId, isPlaying)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onPlayMusicClicked(post: Post) {
+        val songToPlay = Song(
+            songId = post.id,
+            title = post.musicTitle ?: "Unknown Title",
+            artistId = post.artist,
+            photoUrl = post.imageUrl ?: "",
+            fileUrl = post.musicUrl ?: "",
+            duration = 0L
+        )
+
+        val currentSongId = musicPlayerViewModel.currentMediaId.value
+        val isCurrentlyPlaying = musicPlayerViewModel.isPlaying.value
+
+        if (currentSongId == post.id) {
+            if (isCurrentlyPlaying) {
+                musicPlayerViewModel.pause()
+            } else {
+                musicPlayerViewModel.playSong(songToPlay)
+            }
+        } else {
+            musicPlayerViewModel.playSong(songToPlay)
+        }
+    }
+
+    private fun setupRecyclerView() {
+        adapter = PostAdapter(requireContext(), this)
+        binding.recyclerPosts.layoutManager = LinearLayoutManager(context)
+        binding.recyclerPosts.adapter = adapter
+
+        adapter.addLoadStateListener { loadState ->
+            binding.swipeRefresh.isRefreshing = (loadState.refresh is LoadState.Loading)
+
+            val errorState = loadState.refresh as? LoadState.Error
+            errorState?.let {
+                Toast.makeText(
+                    context,
+                    "Lỗi tải tin: ${it.error.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    override fun onAddToPlaylistClicked(songId: String) {
+        if (currentUserId == null) {
+            Toast.makeText(context, "Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                // Sử dụng currentUserId đã được kiểm tra, không cần .toString() nữa
+                val playlist =
+                    playlistRepository.getPlaylistsByUserIdFordialod(currentUserId)
+                withContext(Dispatchers.Main) {
+                    val dialog = AddToPlaylistDialog(songId)
+                    dialog.setListener(this@HomeFeedFragment)
+                    dialog.setPlaylists(playlist)
+
+                    dialog.show(childFragmentManager, "AddToPlaylistDialog")
+                }
+            } catch (e: Exception) {
+                Log.e("HomeFeedFragment", "Error fetching playlists: ${e.message}", e)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Lỗi tải danh sách playlist", Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
 
-    override fun onPlayMusicClicked(post: Post) {
-        val songToPlay = Song(
-            songId = post.id,      
-            title = post.musicTitle ?: "Unknown Title",
-            artistId = post.artist
-                ?: "Unknown Artist", 
-            photoUrl = post.imageUrl ?: "",
-            fileUrl = post.musicUrl ?: "",
-            duration = 0L // Nếu Post có lưu duration dưới dạng Long thì tốt, không thì để 0
-        )
-        if(play == false){
-            musicPlayerViewModel.playSong(songToPlay)
-            play = true
-        }else{
-            musicPlayerViewModel.pause()
-            play = false
-        }
-
-
-        
-    }
-
-    private fun setupRecyclerView() {
-        adapter = PostAdapter(requireContext(), posts, this)
-        binding.recyclerPosts.layoutManager = LinearLayoutManager(context)
-        binding.recyclerPosts.adapter = adapter
-    }
-    // hàm từ OnPostInteractionListener (interface)
     override fun onLikeClicked(post: Post, position: Int) {
-        val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
         if (currentUserId == null) {
             Toast.makeText(context, "Vui lòng đăng nhập để thích!", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // Optimistic UI Update: Cập nhật giao diện ngay lập tức
         val newStatus = !post.isLiked
         post.isLiked = newStatus
         post.likes += if (newStatus) 1 else -1
-        adapter.notifyItemChanged(position) // Cập nhật chỉ item này
+        adapter.notifyItemChanged(position)
 
-        // Gọi Repository trong background để đồng bộ với server
         lifecycleScope.launch(Dispatchers.IO) {
             val success = if (newStatus) {
                 postRepository.likePost(currentUserId, post.id)
@@ -127,7 +177,6 @@ class HomeFeedFragment : Fragment() , OnPostInteractionListener {
             }
 
             if (!success) {
-                // Nếu lỗi, hoàn tác lại UI trên Main Thread
                 withContext(Dispatchers.Main) {
                     post.isLiked = !newStatus
                     post.likes += if (!newStatus) 1 else -1
@@ -138,37 +187,52 @@ class HomeFeedFragment : Fragment() , OnPostInteractionListener {
         }
     }
 
-    override fun onCommentClicked(post: Post) {
-        // Hiển thị dialog bình luận
+    override fun onCommentClicked(post: Post, postUserAvatar: String?) {
         val dialog = CommentDialogFragment(post.id)
         dialog.show(childFragmentManager, "CommentDialog")
     }
 
     private fun setupSwipeRefresh() {
-
         binding.swipeRefresh.setOnRefreshListener {
-            lifecycleScope.launch { loadPosts() }
-        }
-    }
-
-    private suspend fun loadPosts() {
-        binding.swipeRefresh.isRefreshing = true
-        try {
-            // Gọi hàm getFeed từ Repository, truyền currentUserId để kiểm tra like status
-            val newPosts = postRepository.getFeed(limit = 20, currentUserId = currentUserId)
-
-            posts.clear()
-            posts.addAll(newPosts)
-            adapter.notifyDataSetChanged()
-        } catch (e: Exception) {
-            Toast.makeText(context, "Lỗi tải tin: ${e.message}", Toast.LENGTH_SHORT).show()
-        } finally {
-            binding.swipeRefresh.isRefreshing = false
+            adapter.refresh()
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun onPlaylistSelected(playlistId: String, songId: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val success = playlistRepository.addSongToPlaylist(playlistId, songId)
+
+            withContext(Dispatchers.Main) {
+                if (success) {
+                    Toast.makeText(context, "Đã thêm bài hát vào playlist", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "Lỗi khi thêm bài hát", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    override fun onNewPlaylistCreated(playlistName: String, songId: String) {
+        if (currentUserId == null) {
+            Toast.makeText(context, "Lỗi: Không tìm thấy người dùng", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val newPlaylistId = playlistRepository.createPlaylist(playlistName, currentUserId, songId)
+
+            withContext(Dispatchers.Main) {
+                if (newPlaylistId != null) {
+                    Toast.makeText(context, "Đã tạo playlist '$playlistName'", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "Lỗi khi tạo playlist", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 }

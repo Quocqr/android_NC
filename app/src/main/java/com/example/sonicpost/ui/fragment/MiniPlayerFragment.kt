@@ -126,7 +126,7 @@ class MiniPlayerFragment : Fragment() {
             }
         }
 
-        // ✅ THÊM: Override onSingleTapUp để phân biệt tap và swipe
+        //  Override onSingleTapUp để phân biệt tap và swipe
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             // Không xử lý gì ở đây, return false để onClick được gọi
             return false

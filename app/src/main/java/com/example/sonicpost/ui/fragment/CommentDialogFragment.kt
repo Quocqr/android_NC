@@ -6,6 +6,7 @@ import android.view.*
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -23,12 +24,14 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
-class CommentDialogFragment(private val postId: String) : BottomSheetDialogFragment()
+class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFragment()
 {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var edtComment: EditText
     private lateinit var btnSend: ImageView
+
+    private lateinit var tvTitleInt : TextView
     private lateinit var adapter: CommentAdapter
     private val commentList = mutableListOf<Comment>()
     // Sử dụng repository mới
@@ -68,10 +71,13 @@ class CommentDialogFragment(private val postId: String) : BottomSheetDialogFragm
         recyclerView = view.findViewById(R.id.recyclerComments)
         edtComment = view.findViewById(R.id.edtComment)
         btnSend = view.findViewById(R.id.btnSend)
+        tvTitleInt = view.findViewById(R.id.tvTitle)
 
-        adapter = CommentAdapter(commentList)
+
+
+        adapter = CommentAdapter(commentList, viewLifecycleOwner.lifecycleScope)
         recyclerView.layoutManager = LinearLayoutManager(context).apply {
-            stackFromEnd = true // Tùy chọn: hiển thị comment mới nhất ở dưới cùng
+            stackFromEnd = false
         }
         recyclerView.adapter = adapter
 
@@ -79,6 +85,11 @@ class CommentDialogFragment(private val postId: String) : BottomSheetDialogFragm
         setupSendButton()
 
         return view
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
     }
 
     private fun setupSendButton() {
@@ -121,6 +132,7 @@ class CommentDialogFragment(private val postId: String) : BottomSheetDialogFragm
                     commentList.clear()
                     commentList.addAll(comments)
                     adapter.notifyDataSetChanged()
+                    tvTitleInt.text = "Bình luận (${commentList.size})"
                     // Cuộn xuống comment mới nhất
                     if (commentList.isNotEmpty()) {
                         recyclerView.smoothScrollToPosition(commentList.size - 1)
