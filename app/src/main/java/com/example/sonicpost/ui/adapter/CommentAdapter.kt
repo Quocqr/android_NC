@@ -19,9 +19,16 @@ import java.util.concurrent.TimeUnit
 
 class CommentAdapter(
     private val commentList: List<Comment>,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    // THÊM: Listener cho sự kiện long click
+    private val longClickListener: OnCommentLongClickListener
 ) : RecyclerView.Adapter<CommentAdapter.CommentViewHolder>() {
     val userRepository : UserRepository = UserRepository()
+
+    // THÊM: Interface để gửi sự kiện về Fragment
+    interface OnCommentLongClickListener {
+        fun onCommentLongClick(comment: Comment)
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CommentViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_comment, parent, false)
@@ -36,8 +43,12 @@ class CommentAdapter(
 
         val currentUser = FirebaseAuth.getInstance().currentUser?.uid
         holder.txtTime.text = getTimeAgo(comment.createdAt)
-        if(comment.userId==currentUser.toString()){
-            holder.ItemComment.layoutDirection=View.LAYOUT_DIRECTION_RTL
+
+        // Căn chỉnh tin nhắn của người dùng hiện tại sang phải
+        if(comment.userId == currentUser.toString()){
+            holder.ItemComment.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        } else {
+            holder.ItemComment.layoutDirection = View.LAYOUT_DIRECTION_LTR // Đảm bảo reset về mặc định
         }
 
         Glide.with(context)
@@ -66,9 +77,22 @@ class CommentAdapter(
         val txtUser: TextView = view.findViewById(R.id.txtUser)
         val ItemComment=view.findViewById<ViewGroup>(R.id.Item_comment)
         val txtContent: TextView = view.findViewById(R.id.txtContent)
-         val txtTime: TextView = view.findViewById(R.id.txtTime)
+        val txtTime: TextView = view.findViewById(R.id.txtTime)
         val imgAvatar: ImageView =view.findViewById(R.id.imgAvatar)
+
+        // THÊM: Đặt listener trong init
+        init {
+            itemView.setOnLongClickListener {
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    // Gọi interface
+                    longClickListener.onCommentLongClick(commentList[position])
+                }
+                true // Đã xử lý long click
+            }
+        }
     }
+
     fun getTimeAgo(timeInMillis: Long): String {
         val now = System.currentTimeMillis()
         //  Nếu thời gian tạo lớn hơn thời gian hiện tại, trả về "Vừa xong"

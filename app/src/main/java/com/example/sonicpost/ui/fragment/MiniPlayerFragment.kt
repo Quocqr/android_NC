@@ -128,7 +128,7 @@ class MiniPlayerFragment : Fragment() {
 
         //  Override onSingleTapUp để phân biệt tap và swipe
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            // Không xử lý gì ở đây, return false để onClick được gọi
+
             return false
         }
     }
@@ -147,7 +147,7 @@ class MiniPlayerFragment : Fragment() {
             viewModel.currentSong.collectLatest { metadata ->
                 if (metadata != null) {
                     tvSongTitle?.text = metadata.title
-                    tvSongArtist?.text = metadata.artist
+
                     imgAlbumArt?.let {
                         Glide.with(this@MiniPlayerFragment)
                             .load(metadata.artworkUri)
@@ -155,6 +155,13 @@ class MiniPlayerFragment : Fragment() {
                             .into(it)
                     }
                 }
+            }
+        }
+
+        //  Lắng nghe tên tác giả đã được fetch
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.currentArtistName.collectLatest { artistName ->
+                tvSongArtist?.text = artistName
             }
         }
 

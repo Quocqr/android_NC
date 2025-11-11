@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog // THÊM IMPORT
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -24,16 +25,18 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
-class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFragment()
-{
+// THAY ĐỔI: Triển khai interface của Adapter
+class CommentDialogFragment(private val postId: String) : BottomSheetDialogFragment(),
+    CommentAdapter.OnCommentLongClickListener {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var edtComment: EditText
     private lateinit var btnSend: ImageView
 
-    private lateinit var tvTitleInt : TextView
+    private lateinit var tvTitleInt: TextView
     private lateinit var adapter: CommentAdapter
     private val commentList = mutableListOf<Comment>()
+
     // Sử dụng repository mới
     private val postRepository = PostRepository()
     private val auth = FirebaseAuth.getInstance()
@@ -43,7 +46,8 @@ class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFra
         // Lấy dialog hiện tại và ép kiểu về BottomSheetDialog
         val dialog = dialog as? BottomSheetDialog
         // Lấy view bottom sheet từ dialog
-        val bottomSheet = dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+        val bottomSheet =
+            dialog?.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
 
         bottomSheet?.let { sheet ->
             // Lấy behavior của bottom sheet
@@ -65,8 +69,11 @@ class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFra
     }
 
 
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
         val view = inflater.inflate(R.layout.dialog_comment, container, false)
         recyclerView = view.findViewById(R.id.recyclerComments)
         edtComment = view.findViewById(R.id.edtComment)
@@ -74,8 +81,8 @@ class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFra
         tvTitleInt = view.findViewById(R.id.tvTitle)
 
 
-
-        adapter = CommentAdapter(commentList, viewLifecycleOwner.lifecycleScope)
+        // THAY ĐỔI: Truyền 'this' (Fragment) làm listener
+        adapter = CommentAdapter(commentList, viewLifecycleOwner.lifecycleScope, this)
         recyclerView.layoutManager = LinearLayoutManager(context).apply {
             stackFromEnd = false
         }
@@ -102,12 +109,13 @@ class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFra
                     return@setOnClickListener
                 }
 
-                // Tạo đối tượng Comment mới
+                // Tạo đối tượng Comment mới (không cần commentId ở đây)
+                // Quy tắc của bạn sẽ validate 'userName'
                 val newComment = Comment(
                     userId = auth.currentUser?.uid ?: "",
-                    userName = auth.currentUser?.displayName ?: "Ẩn danh",
+                    userName = auth.currentUser?.displayName ?: "Ẩn danh", // Thêm userName
                     text = text,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis() // Quy tắc của bạn yêu cầu .isNumber()
                 )
 
                 // Gửi lên thông qua Repository
@@ -133,11 +141,47 @@ class CommentDialogFragment(private val postId: String  ) : BottomSheetDialogFra
                     commentList.addAll(comments)
                     adapter.notifyDataSetChanged()
                     tvTitleInt.text = "Bình luận (${commentList.size})"
-                    // Cuộn xuống comment mới nhất
-                    if (commentList.isNotEmpty()) {
-                        recyclerView.smoothScrollToPosition(commentList.size - 1)
-                    }
                 }
+            }
+        }
+    }
+
+    // THÊM: Hàm override từ interface
+    override fun onCommentLongClick(comment: Comment) {
+        val currentUser = auth.currentUser
+
+        // Chỉ chủ sở hữu bình luận mới được xóa
+        // Quy tắc của bạn cũng đã bảo vệ điều này ở phía server
+        if (currentUser == null || currentUser.uid != comment.userId) {
+            //Toast.makeText(context, "Bạn không thể xóa bình luận này", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Hiển thị dialog xác nhận
+        AlertDialog.Builder(requireContext())
+            .setTitle("Xóa bình luận")
+            .setMessage("Bạn có chắc chắn muốn xóa bình luận này không?")
+            .setPositiveButton("Xóa") { dialog, _ ->
+                deleteComment(comment)
+                dialog.dismiss()
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun deleteComment(comment: Comment) {
+        if (comment.commentId.isBlank()) {
+            Toast.makeText(context, "Lỗi: Không tìm thấy ID bình luận", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        lifecycleScope.launch {
+            val success = postRepository.deleteComment(postId, comment.commentId)
+            if (success) {
+                Toast.makeText(context, "Đã xóa bình luận", Toast.LENGTH_SHORT).show()
+                // Flow sẽ tự động cập nhật lại danh sách
+            } else {
+                Toast.makeText(context, "Xóa thất bại", Toast.LENGTH_SHORT).show()
             }
         }
     }
