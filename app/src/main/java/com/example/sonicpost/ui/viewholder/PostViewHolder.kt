@@ -10,7 +10,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.bumptech.glide.Glide
 import com.example.sonicpost.R
-import com.example.sonicpost.data.model.Post
+import com.example.sonicpost.data.data.Post
 import com.example.sonicpost.utils.TimeUtils
 
 class PostViewHolder(private val view: View) :

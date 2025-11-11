@@ -20,7 +20,7 @@ androidxCredentialsPlayServices = "1.2.0"
 googleId = "1.0.1"
 navigationFragmentKtx = "2.6.0"
 navigationUiKtx = "2.6.0"
-
+paging="3.2.1"
 
 
 
@@ -37,6 +37,8 @@ androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecyc
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 google-gms-google-services = { group = "com.google.gms", name = "google-services", version.ref = "googleGmsGoogleServices" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+androidx-paging= { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
+
 
 # ===  FIREBASE BÊN DƯỚI ===
 firebase-database = { group = "com.google.firebase", name = "firebase-database" }

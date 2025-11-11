@@ -14,14 +14,18 @@ import android.widget.Toast
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
 import com.example.sonicpost.R
 import com.example.sonicpost.data.Repository.PlaylistRepository
+import com.example.sonicpost.data.Repository.UserRepository
 import com.example.sonicpost.data.model.Playlist
 import com.example.sonicpost.data.model.Song
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.example.sonicpost.ui.adapter.MiniMusicAdapter
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 private const val ARG_PARAM1 = "param1"
@@ -32,7 +36,8 @@ private const val ARG_PARAM2 = "param2"
  * Use the [LibraryFragment.newInstance] factory method to
  * create an instance of this fragment.
  */
-class LibraryFragment : Fragment() {
+// *** CẬP NHẬT: THÊM TRIỂN KHAI INTERFACE ***
+class LibraryFragment : Fragment(), AddToPlaylistListener {
 
     private var param1: String? = null
     private var param2: String? = null
@@ -47,8 +52,8 @@ class LibraryFragment : Fragment() {
     private lateinit var adapter: MiniMusicAdapter
     private var currentSongList: List<Song> = emptyList()
     private var playlistRepository : PlaylistRepository = PlaylistRepository()
+    private var userRepository : UserRepository = UserRepository()
     private val musicPlayerViewModel : MusicPlayerViewModel by activityViewModels()
-
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,28 +82,50 @@ class LibraryFragment : Fragment() {
 
 
         musicPlayerViewModel.initializeController(requireContext())
-
+        val userId = currentUserId
+        if (userId == null) {
+            Log.w(TAG, "User ID is null, cannot load playlists.")
+            return
+        }
+        loadUserBasic(userId)
         likelistbtn.setOnClickListener {
-            loadLikedSongs()
+            loadLikedSongs(userId)
         }
 
         playlisttn.setOnClickListener {
-            loadUserPlaylists()
+            loadUserPlaylists(userId)
         }
 
         // Tải danh sách yêu thích làm mặc định
-        loadLikedSongs()
+        loadLikedSongs(userId)
     }
-    private fun loadLikedSongs(){
-        val userId= currentUserId ?: return
+    private fun loadUserBasic(userId : String){
+        lifecycleScope.launch {
+            try {
+                val user = userRepository.getUserById(userId)
+                if(user != null){
+                    Glide.with(requireContext())
+                        .load(user.avatar ?: R.drawable.ic_user)
+                        .error(R.drawable.ic_user)
+                        .into(ImgAvatar)
+
+                }
+
+            } catch (e : Exception) {
+                Log.e(TAG, "Error loading user basic info: ${e.message}")
+            }
+        }
+    }
+    private fun loadLikedSongs(userId : String ){
+
         lifecycleScope.launch {
 
             try {
                 val likedSongs = playlistRepository.getLikedSongIds(userId)
                 val Song= playlistRepository.getSongsForPlaylist(likedSongs)
                 if(Song.isEmpty()){
-                   setupSongAdapter(emptyList())
-                   return@launch
+                    setupSongAdapter(emptyList())
+                    return@launch
                 }
                 setupSongAdapter(Song)
 
@@ -108,12 +135,8 @@ class LibraryFragment : Fragment() {
             }
         }
     }
-    private fun loadUserPlaylists() {
-        val userId = currentUserId
-        if (userId == null) {
-            Log.w(TAG, "User ID is null, cannot load playlists.")
-            return
-        }
+    private fun loadUserPlaylists(userId : String ) {
+
 
         lifecycleScope.launch {
             try {
@@ -144,6 +167,7 @@ class LibraryFragment : Fragment() {
 
         )
     }
+    // xửa lại thêm lấy tác giả
     private fun setupSongAdapter(songs: List<Song>) {
 
         currentSongList = songs
@@ -159,7 +183,6 @@ class LibraryFragment : Fragment() {
                 val startIndex = currentSongList.indexOf(clickedSong)
 
                 if (startIndex != -1) {
-                    // Gọi ViewModel để phát nhạc từ danh sách này,
                     // bắt đầu từ chỉ mục (startIndex) đã tìm thấy.
                     musicPlayerViewModel.playSongFromList(currentSongList, startIndex)
                 } else {
@@ -190,7 +213,6 @@ class LibraryFragment : Fragment() {
                 }
 
 
-
                 // 1. Tạo Fragment mới mà bạn muốn chuyển đến
                 val detailsFragment = PlaylistDetailsFragment()
 
@@ -219,27 +241,29 @@ class LibraryFragment : Fragment() {
     private fun showSongMenu(song: Song, anchorView: View) {
 
 
-         val popup = PopupMenu(requireContext(), anchorView)
-         popup.menuInflater.inflate(R.menu.mini_item_menu, popup.menu)
+        val popup = PopupMenu(requireContext(), anchorView)
+        popup.menuInflater.inflate(R.menu.mini_item_menu, popup.menu)
 
-         popup.setOnMenuItemClickListener { item ->
-             when (item.itemId) {
-                 R.id.action_remove_from_likes -> {
-                     // TODO: Gọi hàm unlikeSong
-                     true
-                 }
-                 R.id.action_add_to_playlist -> {
-                     // TODO: Hiển thị dialog chọn playlist
-                     true
-                 }
-                 else -> false
-             }
-         }
-         popup.show()
-
-        // Tạm thời dùng Toast
-        Toast.makeText(context, "Menu cho: ${song.title}", Toast.LENGTH_SHORT).show()
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_remove_from_likes -> {
+                    // HOÀN THIỆN: Gọi hàm unlikeSong
+                    currentUserId?.let { userId ->
+                        unlikeSong(userId, song)
+                    }
+                    true
+                }
+                R.id.action_add_to_playlist -> {
+                    // HOÀN THIỆN: Hiển thị dialog chọn playlist
+                    showAddToPlaylistDialog(song.songId)
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
     }
+
     private fun showPlaylistMenu(playlistAsSong: Song, anchorView: View) {
         val popup = PopupMenu(requireContext(), anchorView)
 
@@ -261,6 +285,119 @@ class LibraryFragment : Fragment() {
             }
         }
         popup.show()
+    }
+
+    // ------------------------------------------------------------------
+    // *** CÁC HÀM MỚI ĐƯỢC THÊM VÀO ***
+    // ------------------------------------------------------------------
+
+    /**
+     * Xử lý logic xóa bài hát khỏi danh sách yêu thích và cập nhật UI.
+     */
+    private fun unlikeSong(userId: String, song: Song) {
+        lifecycleScope.launch {
+            try {
+                val success = withContext(Dispatchers.IO) {
+                    playlistRepository.unlikeSong(userId, song.songId)
+                }
+
+                if (success) {
+                    // Cập nhật UI: Tải lại danh sách Bài hát đã thích
+                    // (Thao tác này sẽ tự động loại bỏ bài hát khỏi ListView)
+                    loadLikedSongs(userId)
+
+                    // KHÔNG CẦN TƯƠNG TÁC VỚI MusicPlayerViewModel
+                    // vì việc xóa khỏi database không làm gián đoạn phát nhạc
+                    // hoặc thay đổi playlist đang phát trong dịch vụ.
+
+                    Toast.makeText(requireContext(), "${song.title} đã xóa khỏi Yêu thích", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(requireContext(), "Lỗi khi xóa khỏi Yêu thích", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error unliking song: ${e.message}")
+                Toast.makeText(requireContext(), "Lỗi hệ thống khi xóa", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /**
+     * Lấy danh sách playlist và hiển thị AddToPlaylistDialog.
+     */
+    private fun showAddToPlaylistDialog(songIdToLoad: String) {
+        currentUserId?.let { userId ->
+            lifecycleScope.launch {
+                try {
+                    // Lấy danh sách playlist cơ bản từ Repository (sử dụng hàm Fordialod)
+                    val playlists = withContext(Dispatchers.IO) {
+                        playlistRepository.getPlaylistsByUserIdFordialod(userId)
+                    }
+
+                    // Khởi tạo và hiển thị Dialog
+                    val dialog = AddToPlaylistDialog(songIdToLoad).apply {
+                        setPlaylists(playlists)
+                        setListener(this@LibraryFragment) // Gán listener là Fragment này
+                    }
+                    dialog.show(parentFragmentManager, "AddToPlaylistDialog")
+
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error loading playlists for dialog: ${e.message}")
+                    Toast.makeText(requireContext(), "Không thể tải danh sách phát.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+
+    // ------------------------------------------------------------------
+    // *** TRIỂN KHAI ADD TOPLAYLIST LISTENER ***
+    // ------------------------------------------------------------------
+
+    /**
+     * Xử lý khi người dùng chọn một playlist đã có để thêm bài hát vào.
+     */
+    override fun onPlaylistSelected(playlistId: String, songId: String) {
+        lifecycleScope.launch {
+            try {
+                val success = withContext(Dispatchers.IO) {
+                    playlistRepository.addSongToPlaylist(playlistId, songId)
+                }
+                if (success) {
+                    Toast.makeText(requireContext(), "Đã thêm bài hát vào Playlist.", Toast.LENGTH_SHORT).show()
+                    // Không cần tương tác với ViewModel/Dịch vụ phát nhạc
+                } else {
+                    Toast.makeText(requireContext(), "Lỗi khi thêm bài hát.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error adding song to existing playlist: ${e.message}")
+                Toast.makeText(requireContext(), "Lỗi hệ thống khi thêm bài hát.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /**
+     * Xử lý khi người dùng tạo playlist mới và thêm bài hát vào đó.
+     */
+    override fun onNewPlaylistCreated(playlistName: String, songId: String) {
+        currentUserId?.let { userId ->
+            lifecycleScope.launch {
+                try {
+                    val newPlaylistId = withContext(Dispatchers.IO) {
+                        playlistRepository.createPlaylist(playlistName, userId, songId)
+                    }
+                    if (newPlaylistId != null) {
+                        Toast.makeText(requireContext(), "Đã tạo Playlist '$playlistName' và thêm bài hát.", Toast.LENGTH_SHORT).show()
+
+                        loadUserPlaylists(userId)
+                    } else {
+                        Toast.makeText(requireContext(), "Lỗi khi tạo Playlist mới.", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error creating new playlist: ${e.message}")
+                    Toast.makeText(requireContext(), "Lỗi hệ thống khi tạo Playlist.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     companion object {

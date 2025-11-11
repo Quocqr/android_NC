@@ -1,6 +1,7 @@
 package com.example.sonicpost.data.Repository
 
 import android.util.Log
+import com.example.sonicpost.data.data.BasicPlaylist
 import com.example.sonicpost.data.model.Playlist
 import com.example.sonicpost.data.model.Song
 import com.google.firebase.firestore.FieldValue
@@ -38,6 +39,17 @@ class PlaylistRepository {
             null
         }
     }
+//    suspend fun getPlaylistBasic(): BasicPlaylist? {
+//        return try {
+//            playlistCollection.document(playlistId)
+//                .get()
+//                .await() // Chờ cho đến khi có kết quả
+//                .toObject(BasicPlaylist::class.java)
+//        } catch (e: Exception) {
+//            Log.e(TAG, "Error getting playlist: $e")
+//            null
+//        }
+//    }
      //=== HÀM NỘI BỘ KHI CHƯA CÓ CRUD CỦA SONG ===
     /**
      * Lấy danh sách các bài hát (Song) dựa trên một danh sách các ID.
@@ -184,6 +196,18 @@ class PlaylistRepository {
                 .get()
                 .await()
                 .toObjects(Playlist::class.java)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting playlists by user: $e")
+            emptyList()
+        }
+    }
+    // hàm lấy dữ liệu cho   dialog trong post adapter
+    suspend fun getPlaylistsByUserIdFordialod(userId: String): List<BasicPlaylist> {
+        return try {
+            playlistCollection.whereEqualTo("userId", userId)
+                .get()
+                .await()
+                .toObjects(BasicPlaylist::class.java)
         } catch (e: Exception) {
             Log.e(TAG, "Error getting playlists by user: $e")
             emptyList()

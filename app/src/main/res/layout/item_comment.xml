@@ -2,6 +2,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
+
+    android:id="@+id/Item_comment"
+
     android:padding="8dp">
 
     <ImageView
@@ -34,6 +37,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/txtTime"
+            android:textSize="10sp"
+            android:layout_marginTop="2dp"/>
 
     </LinearLayout>
 </LinearLayout>

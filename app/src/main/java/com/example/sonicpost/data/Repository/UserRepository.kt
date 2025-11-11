@@ -44,6 +44,21 @@ class UserRepository {
         }
     }
     /**
+    *
+    * */
+    suspend fun getavtarById(userid: String): String{
+        try{
+            val document = usersCollection.document(userid).get().await()
+            val user = document.toObject(User::class.java)
+            return user?.avatar ?: ""
+        }catch (e : Exception){
+            log.e("getavtarById", e.message.toString())
+            e.printStackTrace()
+            return ""
+        }
+
+    }
+    /**
      *  UPDATE: Cập nhật thông tin tên  người dùng trong Firestore.
      *  @param một đối tượng người dùng .
      *  @return true nếu cập nhật thành công, false nếu thất bại.

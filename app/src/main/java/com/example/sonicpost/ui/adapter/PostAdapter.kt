@@ -5,25 +5,32 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.paging.PagingDataAdapter
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.sonicpost.R
-import com.example.sonicpost.data.model.Post
+import com.example.sonicpost.data.data.Post
 import com.example.sonicpost.utils.TimeUtils
 
+// Interface của bạn giữ nguyên, không thay đổi
 interface OnPostInteractionListener {
+    fun onAddToPlaylistClicked(songId: String)
     fun onLikeClicked(post: Post, position: Int)
-    fun onCommentClicked(post: Post)
+    fun onCommentClicked(post: Post, postUserAvatar: String?)
     fun onPlayMusicClicked(post: Post)
 }
 
+
 class PostAdapter(
     private val context: Context,
-    private val postList: MutableList<Post>,
+
     private val listener: OnPostInteractionListener
-) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
+) : PagingDataAdapter<Post, PostAdapter.PostViewHolder>(POST_COMPARATOR) {
+
     private var currentPlayingSongId: String? = null
     private var isPlayerPlaying: Boolean = false
+
 
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PostViewHolder {
@@ -32,9 +39,13 @@ class PostAdapter(
     }
 
     override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
-        val post = postList[position]
+        val post = getItem(position)
+        if (post == null) {
+            // tạm thời cứ return
+            return
+        }
 
-        // --- BIND DATA ---
+
         holder.txtUserName.text = post.userName
         holder.txtCaption.text = post.caption
         holder.txtTimeAgo.text = TimeUtils.getTimeAgo(post.createdAt)
@@ -54,51 +65,66 @@ class PostAdapter(
 
         updateLikeIcon(holder.iconLike, post.isLiked)
 
-        // --- SỰ KIỆN CLICK ---
+        // --- SỰ KIỆN CLICK (Logic của bạn giữ nguyên) ---
         if (post.id == currentPlayingSongId && isPlayerPlaying) {
             holder.btnPlayMusic.setImageResource(R.drawable.ic_pause)
         } else {
             holder.btnPlayMusic.setImageResource(R.drawable.outline_play_arrow_24)
         }
+
         holder.layoutLike.setOnClickListener {
-            listener.onLikeClicked(post, position)
+
+            val currentPosition = holder.absoluteAdapterPosition
+            if (currentPosition != RecyclerView.NO_POSITION) {
+
+                getItem(currentPosition)?.let { postAtPosition ->
+                    listener.onLikeClicked(postAtPosition, currentPosition)
+                }
+            }
         }
 
         holder.layoutComment.setOnClickListener {
-            listener.onCommentClicked(post)
+            listener.onCommentClicked(post, post.userAvatar)
         }
 
-        // 🆕 Cập nhật sự kiện nút Play
         holder.btnPlayMusic.setOnClickListener {
             if (post.musicUrl != null) {
-                // Gọi ngược về Fragment để xử lý phát nhạc bằng ViewModel
                 listener.onPlayMusicClicked(post)
-
             } else {
                 Toast.makeText(context, "Không có tệp âm thanh", Toast.LENGTH_SHORT).show()
             }
         }
-    }
+        // chuyền id bài hát cho dialog
+        val songId =post.songId
+        holder.layoutAddPlaylist.setOnClickListener {
+            listener.onAddToPlaylistClicked(post.id)
+        }
 
-    override fun getItemCount(): Int = postList.size
+    }
 
     private fun updateLikeIcon(imageView: ImageView, isLiked: Boolean) {
         imageView.setImageResource(if (isLiked) R.drawable.ic_like_filled else R.drawable.ic_like_outline)
     }
 
-    // Hàm updatePostItem vẫn giữ lại nếu cần
-    fun updatePostItem(position: Int) {
-        notifyItemChanged(position)
-    }
     fun updatePlaybackState(currentSongId: String?, isPlaying: Boolean) {
+        val oldPlayingId = this.currentPlayingSongId
         this.currentPlayingSongId = currentSongId
         this.isPlayerPlaying = isPlaying
-        notifyDataSetChanged()
+
+        // 1. Tìm và cập nhật item cũ (để tắt icon)
+        val oldIndex = snapshot().indexOfFirst { it?.id == oldPlayingId }
+        if (oldIndex != -1) {
+            notifyItemChanged(oldIndex)
+        }
+
+        // 2. Tìm và cập nhật item mới (để bật icon)
+        val newIndex = snapshot().indexOfFirst { it?.id == currentSongId }
+        if (newIndex != -1) {
+            notifyItemChanged(newIndex)
+        }
     }
 
-
     inner class PostViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        // ... (Các view giữ nguyên)
         val imgUserAvatar: ImageView = itemView.findViewById(R.id.imgUserAvatar)
         val txtUserName: TextView = itemView.findViewById(R.id.txtUserName)
         val txtTimeAgo: TextView = itemView.findViewById(R.id.txtTimeAgo)
@@ -113,5 +139,25 @@ class PostAdapter(
         val layoutLike: LinearLayout = itemView.findViewById(R.id.layoutLike)
         val layoutComment: LinearLayout = itemView.findViewById(R.id.layoutComment)
         val iconLike: ImageView = itemView.findViewById(R.id.iconLike)
+        val layoutAddPlaylist: LinearLayout = itemView.findViewById(R.id.layout_add_playlist)
+
+
     }
+    companion object {
+        /**
+         * Paging 3 dùng DiffUtil để biết item nào thay đổi,
+         * giúp tối ưu RecyclerView và tránh gọi notifyDataSetChanged()
+         */
+        private val POST_COMPARATOR = object : DiffUtil.ItemCallback<Post>() {
+            // Kiểm tra xem 2 item có phải là MỘT (cùng ID)
+            override fun areItemsTheSame(oldItem: Post, newItem: Post): Boolean =
+                oldItem.id == newItem.id
+
+            // Kiểm tra xem nội dung của item có thay đổi không
+            // (Data class sẽ tự động so sánh tất cả các trường: likes, isLiked, v.v.)
+            override fun areContentsTheSame(oldItem: Post, newItem: Post): Boolean =
+                oldItem == newItem
+        }
+    }
+
 }
