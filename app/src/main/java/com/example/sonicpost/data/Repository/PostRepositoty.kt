@@ -150,7 +150,7 @@ class PostRepository {
             duration = song.duration.toString(),
             createdAt = song.createAt,
             likes = counter.likesCount,
-            comments = counter.playsCount, // Lưu ý: Tạm thời dùng playsCount nếu chưa có field commentsCount
+            comments = counter.commentsCount,
             isLiked = isLiked
         )
     }
@@ -204,7 +204,7 @@ class PostRepository {
     }
 
     // ========================================================================
-    // ❤️ INTERACTIONS (REALTIME DATABASE)
+    //  INTERACTIONS (REALTIME DATABASE)
     // ========================================================================
 
     // --- LIKES ---
@@ -240,11 +240,26 @@ class PostRepository {
         return try {
             // push() tạo ra một key unique có thứ tự thời gian
             commentsRef.child(postId).push().setValue(comment).await()
-            // Tùy chọn: tăng bộ đếm comment nếu có field này trong SongCounter
-            // incrementCounter(postId, "commentsCount", 1)
+            // CẬP NHẬT: Tăng bộ đếm comment
+            incrementCounter(postId, "commentsCount", 1)
             true
         } catch (e: Exception) {
             Log.e(TAG, "Error adding comment", e)
+            false
+        }
+    }
+
+    /**
+     * Xóa một bình luận
+     */
+    suspend fun deleteComment(postId: String, commentId: String): Boolean {
+        return try {
+            commentsRef.child(postId).child(commentId).removeValue().await()
+            // CẬP NHẬT: Giảm bộ đếm comment
+            incrementCounter(postId, "commentsCount", -1)
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting comment", e)
             false
         }
     }
@@ -257,11 +272,13 @@ class PostRepository {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val comments = mutableListOf<Comment>()
                 for (childSnapshot in snapshot.children) {
-                    childSnapshot.getValue(Comment::class.java)?.let { comments.add(it) }
+                    childSnapshot.getValue(Comment::class.java)?.let { comment ->
+                        comment.commentId = childSnapshot.key ?: "" // Gán ID từ key
+                        comments.add(comment)
+                    }
                 }
                 // đảo ngược danh sách
                 comments.reverse()
-                // Realtime DB mặc định trả về theo thứ tự key (thời gian nếu dùng push())
                 trySend(comments)
             }
 
@@ -271,9 +288,7 @@ class PostRepository {
             }
         }
 
-        // Lắng nghe tại node comments/{postId}
-        val query = commentsRef.child(postId).orderByChild("createdAt")
-
+        val query = commentsRef.child(postId)
         query.addValueEventListener(listener)
 
         awaitClose { query.removeEventListener(listener) }
@@ -294,11 +309,13 @@ class PostRepository {
         try {
             countersRef.child(songId).runTransaction(object : com.google.firebase.database.Transaction.Handler {
                 override fun doTransaction(currentData: com.google.firebase.database.MutableData): com.google.firebase.database.Transaction.Result {
+                    // Giả định bạn có data class SongCounter(val likesCount: Long = 0L, val playsCount: Long = 0L, val commentsCount: Long = 0L)
                     val counter = currentData.getValue(SongCounter::class.java) ?: SongCounter()
                     when (field) {
-                        "likesCount" -> currentData.value = counter.copy(likesCount = counter.likesCount + value)
-                        "playsCount" -> currentData.value = counter.copy(playsCount = counter.playsCount + value)
-                        // "commentsCount" -> currentData.value = counter.copy(commentsCount = counter.commentsCount + value)
+                        "likesCount" -> currentData.value = counter.copy(likesCount = (counter.likesCount + value).coerceAtLeast(0L))
+                        "playsCount" -> currentData.value = counter.copy(playsCount = (counter.playsCount + value).coerceAtLeast(0L))
+                        // CẬP NHẬT: Kích hoạt bộ đếm comment
+                        "commentsCount" -> currentData.value = counter.copy(commentsCount = (counter.commentsCount + value).coerceAtLeast(0L))
                     }
                     return com.google.firebase.database.Transaction.success(currentData)
                 }

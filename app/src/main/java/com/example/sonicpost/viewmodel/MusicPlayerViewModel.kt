@@ -12,6 +12,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.example.sonicpost.data.Repository.ArtistRepository // Import Repository
 import com.example.sonicpost.data.model.Song
 import com.example.sonicpost.service.MusicService
 import com.google.common.util.concurrent.MoreExecutors
@@ -25,6 +26,9 @@ import kotlinx.coroutines.launch
 class MusicPlayerViewModel : ViewModel() {
     private var mediaController: MediaController? = null
     private val TAG = "MusicPlayerViewModel"
+
+    // Thêm Repository (Giả định khởi tạo trực tiếp, thay bằng DI nếu có)
+    private val artistRepository = ArtistRepository()
 
     // --- STATE FLOWS ---
 
@@ -58,6 +62,10 @@ class MusicPlayerViewModel : ViewModel() {
     private val _isShuffleModeEnabled = MutableStateFlow(false)
     val isShuffleModeEnabled: StateFlow<Boolean> = _isShuffleModeEnabled.asStateFlow()
 
+    // Tên tác giả hiện tại
+    private val _currentArtistName = MutableStateFlow("Unknown Artist")
+    val currentArtistName: StateFlow<String> = _currentArtistName.asStateFlow()
+
     // Job cập nhật tiến trình
     private var positionUpdateJob: Job? = null
 
@@ -72,6 +80,11 @@ class MusicPlayerViewModel : ViewModel() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             _currentMediaId.value = mediaItem?.mediaId
             _currentSong.value = mediaItem?.mediaMetadata
+            mediaItem?.mediaMetadata?.artist?.let { artistId ->
+                fetchArtistName(artistId.toString()) // Gọi hàm fetch tên tác giả
+            } ?: run {
+                _currentArtistName.value = "Unknown Artist"
+            }
             updateDuration()
         }
 
@@ -91,6 +104,10 @@ class MusicPlayerViewModel : ViewModel() {
                     if (_currentMediaId.value == null) {
                         _currentMediaId.value = mediaController?.currentMediaItem?.mediaId
                         _currentSong.value = mediaController?.mediaMetadata
+                        // Fetch tên tác giả khi đồng bộ trạng thái ban đầu
+                        mediaController?.mediaMetadata?.artist?.let { artistId ->
+                            fetchArtistName(artistId.toString())
+                        }
                     }
                 }
             }
@@ -99,6 +116,11 @@ class MusicPlayerViewModel : ViewModel() {
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             // Cập nhật metadata nếu nó thay đổi giữa chừng (ví dụ: load thêm ảnh bìa chất lượng cao)
             _currentSong.value = mediaMetadata
+            mediaMetadata.artist?.let { artistId ->
+                fetchArtistName(artistId.toString()) // Gọi hàm fetch tên tác giả
+            } ?: run {
+                _currentArtistName.value = "Unknown Artist"
+            }
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
@@ -124,6 +146,7 @@ class MusicPlayerViewModel : ViewModel() {
         _isPlaying.value = false
         _currentPosition.value = 0L
         _totalDuration.value = 0L
+        _currentArtistName.value = "Unknown Artist" // Reset tên tác giả
     }
 
     // --- INITIALIZATION ---
@@ -163,6 +186,31 @@ class MusicPlayerViewModel : ViewModel() {
             _isShuffleModeEnabled.value = controller.shuffleModeEnabled
             updateDuration()
             if (controller.isPlaying) startPositionUpdates()
+
+            // Fetch tên tác giả khi đồng bộ trạng thái ban đầu
+            controller.mediaMetadata.artist?.let { artistId ->
+                fetchArtistName(artistId.toString())
+            }
+        }
+    }
+
+    // Hàm mới để lấy tên tác giả
+    private fun fetchArtistName(artistId: String) {
+        // Nếu artistId là null hoặc rỗng, không làm gì
+        if (artistId.isBlank()) {
+            _currentArtistName.value = "Unknown Artist"
+            return
+        }
+
+        // Dùng coroutine để gọi repository
+        viewModelScope.launch {
+            val result = artistRepository.getArtistName(artistId)
+            result.onSuccess { name ->
+                _currentArtistName.value = name ?: "Unknown Artist"
+            }.onFailure {
+                Log.e(TAG, "Failed to fetch artist name for ID: $artistId", it)
+                _currentArtistName.value = "Error Loading Artist"
+            }
         }
     }
 
@@ -288,7 +336,7 @@ class MusicPlayerViewModel : ViewModel() {
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(this.title)
-                    .setArtist(this.artistId) // Lưu ý: hiển thị có thể là ID nếu chưa convert sang tên
+                    .setArtist(this.artistId) //  hiển thị có thể là ID nếu chưa convert sang tên
                     .setArtworkUri(Uri.parse(this.photoUrl))
                     .build()
             )

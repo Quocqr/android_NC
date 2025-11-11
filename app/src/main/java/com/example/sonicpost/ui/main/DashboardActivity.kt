@@ -22,6 +22,7 @@ import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.example.sonicpost.ui.fragment.LibraryFragment
 import com.example.sonicpost.ui.fragment.MiniPlayerFragment
 import com.example.sonicpost.ui.fragment.TestFragment
+import com.example.sonicpost2.ui.fragment.SearchFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth // 🆕 Giả sử bạn dùng Firebase Auth
 import kotlinx.coroutines.flow.collectLatest
@@ -125,6 +126,10 @@ class DashboardActivity : AppCompatActivity() {
                 }
                 R.id.library ->{
                     loadFragment(LibraryFragment(), R.id.fragment_container)
+                    true
+                }
+                R.id.search -> {
+                    loadFragment(SearchFragment(), R.id.fragment_container)
                     true
                 }
                 else -> false

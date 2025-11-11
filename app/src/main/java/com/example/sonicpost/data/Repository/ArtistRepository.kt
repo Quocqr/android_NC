@@ -114,5 +114,19 @@ class ArtistRepository {
             Result.failure(e)
         }
     }
+
+    /**
+     * Lấy tên của nghệ sĩ bằng ID của nghệ sĩ (artistId).
+     */
+    suspend fun getArtistName(artistId: String): Result<String?> {
+        return try {
+            val document = artistsCollection.document(artistId).get().await()
+            val artistName = document.getString("name") // Chỉ lấy trường "name"
+            Result.success(artistName)
+        } catch (e: Exception) {
+            Log.e("ArtistRepository", "Lỗi khi lấy tên nghệ sĩ", e)
+            Result.failure(e)
+        }
+    }
 }
 class UserIdAlreadyLinkedException(message: String) : Exception(message)

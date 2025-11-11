@@ -91,7 +91,7 @@ class HomeFeedFragment : Fragment(), OnPostInteractionListener, AddToPlaylistLis
         val songToPlay = Song(
             songId = post.id,
             title = post.musicTitle ?: "Unknown Title",
-            artistId = post.artist,
+            artistId = post.artistId,
             photoUrl = post.imageUrl ?: "",
             fileUrl = post.musicUrl ?: "",
             duration = 0L
