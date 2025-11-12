@@ -1,7 +1,6 @@
 package com.example.sonicpost.ui.main
 
 import android.os.Bundle
-import android.util.Log
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.SeekBar // MỚI: Import
@@ -16,12 +15,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.example.sonicpost.R
-import com.example.sonicpost.data.Repository.ArtistRepository
 import com.example.sonicpost.utils.ShakeControlManager
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-
 
 class PlayMusic : AppCompatActivity() {
 
@@ -41,8 +38,6 @@ class PlayMusic : AppCompatActivity() {
     private lateinit var btnPlayPause: ImageButton
     private lateinit var btnForward: ImageButton
     private lateinit var btnSpeed: ImageButton
-    private val artistRepository : ArtistRepository = ArtistRepository()
-
 
     // Cờ để theo dõi khi người dùng đang chạm vào seekbar
     private var isUserSeeking = false
@@ -63,7 +58,6 @@ class PlayMusic : AppCompatActivity() {
         // Kết nối ViewModel với Service
         viewModel.initializeController(applicationContext)
 
-
         // Lắng nghe thay đổi từ ViewModel để cập nhật UI
         setupObservers()
 
@@ -79,14 +73,12 @@ class PlayMusic : AppCompatActivity() {
         // Lắng nghe thông tin bài hát
         lifecycleScope.launch {
             viewModel.currentSong.collectLatest { metadata ->
-
                 if (metadata != null) {
                     // Đã có dữ liệu, đánh dấu là đã khởi tạo
                     hasInitialized = true
                     tvTitle.text = metadata.title
-                    val name =artistRepository.getArtistName(metadata.artist.toString())
-                    tvArtist.text = name.toString()
-                    
+                    tvArtist.text = metadata.artist
+
                     Glide.with(this@PlayMusic)
                         .load(metadata.artworkUri)
                         .placeholder(R.drawable.ic_music_note)
@@ -96,7 +88,6 @@ class PlayMusic : AppCompatActivity() {
                         finish()
                     }
                 }
-
             }
         }
 
