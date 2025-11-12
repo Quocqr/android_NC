@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.example.sonicpost.R
+import com.example.sonicpost.utils.ShakeControlManager
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -234,6 +235,10 @@ class PlayMusic : AppCompatActivity() {
         btnPlayPause = findViewById(R.id.btn_play_pause)
         btnForward = findViewById(R.id.btn_forward)
         btnSpeed = findViewById(R.id.btn_speed)
+    }
+    override fun onResume() {
+        super.onResume()
+        ShakeControlManager.updateMediaController(viewModel.getMediaController())
     }
 
 }
