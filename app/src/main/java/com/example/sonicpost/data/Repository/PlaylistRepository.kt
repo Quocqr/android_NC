@@ -226,6 +226,19 @@ class PlaylistRepository {
             false
         }
     }
+    /**
+     * Xóa hoàn toàn một playlist khỏi Firestore.
+     */
+    suspend fun deletePlaylist(playlistId: String): Boolean {
+        return try {
+            playlistCollection.document(playlistId).delete().await()
+            Log.d(TAG, "Playlist deleted: $playlistId")
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting playlist: $e")
+            false
+        }
+    }
 
     /**
      * Thêm một bài hát vào một playlist trên Firestore.
