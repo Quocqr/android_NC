@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.example.sonicpost.R
+import com.example.sonicpost.data.Repository.ArtistRepository
 import com.example.sonicpost.utils.ShakeControlManager
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -38,6 +39,8 @@ class PlayMusic : AppCompatActivity() {
     private lateinit var btnPlayPause: ImageButton
     private lateinit var btnForward: ImageButton
     private lateinit var btnSpeed: ImageButton
+    private val artistRepository : ArtistRepository = ArtistRepository()
+
 
     // Cờ để theo dõi khi người dùng đang chạm vào seekbar
     private var isUserSeeking = false
@@ -77,7 +80,8 @@ class PlayMusic : AppCompatActivity() {
                     // Đã có dữ liệu, đánh dấu là đã khởi tạo
                     hasInitialized = true
                     tvTitle.text = metadata.title
-                    tvArtist.text = metadata.artist
+                    val name = artistRepository.getArtistName(metadata.artist.toString())
+                    tvArtist.text = name.toString()
 
                     Glide.with(this@PlayMusic)
                         .load(metadata.artworkUri)
