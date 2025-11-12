@@ -22,9 +22,11 @@ import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.example.sonicpost.ui.fragment.LibraryFragment
 import com.example.sonicpost.ui.fragment.MiniPlayerFragment
 import com.example.sonicpost.ui.fragment.TestFragment
+import com.example.sonicpost.utils.ShakeControlManager
 import com.example.sonicpost2.ui.fragment.SearchFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth // 🆕 Giả sử bạn dùng Firebase Auth
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -62,7 +64,15 @@ class DashboardActivity : AppCompatActivity() {
 
         setupBottomNavigation()
         setupObservers()
+        lifecycleScope.launch {
+            delay(1000)
+            ShakeControlManager.initializeFromPreferences(
+                this@DashboardActivity,
+                viewModel.getMediaController()
+            )
+        }
 
+        // (Code kiểm tra Artist)
         lifecycleScope.launch {
             val currentUserId = auth.currentUser?.uid
             if (currentUserId == null) {
@@ -114,7 +124,14 @@ class DashboardActivity : AppCompatActivity() {
         }
     }
 
-
+    // *** 🗲 THÊM HÀM onResume ĐỂ SỬA LỖI ***
+    override fun onResume() {
+        super.onResume()
+        // Cập nhật controller mỗi khi quay lại Dashboard
+        // Điều này đảm bảo ShakeService luôn có controller mới nhất
+        ShakeControlManager.updateMediaController(viewModel.getMediaController())
+    }
+    // *** KẾT THÚC THÊM ***
 
 
     private fun setupBottomNavigation() {
