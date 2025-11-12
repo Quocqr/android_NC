@@ -187,10 +187,10 @@ class PlayMusic : AppCompatActivity() {
         }
 
         //  Nút phat laij
-        btnRepeat.setOnClickListener {
-            viewModel.toggleRepeatMode()
-            btnRepeat.setBackgroundResource(R.drawable.circular_background_primary)
-        }
+//        btnRepeat.setOnClickListener {
+//            viewModel.toggleRepeatMode()
+//            btnRepeat.setBackgroundResource(R.drawable.circular_background_primary)
+//        }
     }
 
     // MỚI: Hàm thiết lập SeekBar
@@ -239,12 +239,22 @@ class PlayMusic : AppCompatActivity() {
         tvCurrentTime = findViewById(R.id.tv_current_time)
         seekBarMusic = findViewById(R.id.seek_bar_music)
         tvTotalTime = findViewById(R.id.tv_total_time)
-        btnRepeat = findViewById(R.id.btn_shuffle)
+
+        // *** 🗲 SỬA LỖI ID TẠI ĐÂY ***
+        // Giả sử ID trong XML là 'btn_repeat'
+        //btnRepeat = findViewById(R.id.btn_repeat)
+        // *** KẾT THÚC SỬA ***
+
         btnRewind = findViewById(R.id.btn_rewind)
         btnPlayPause = findViewById(R.id.btn_play_pause)
         btnForward = findViewById(R.id.btn_forward)
         btnSpeed = findViewById(R.id.btn_speed)
     }
+    override fun onResume() {
+        super.onResume()
+        ShakeControlManager.updateMediaController(viewModel.getMediaController())
+    }
+
     override fun onResume() {
         super.onResume()
         ShakeControlManager.updateMediaController(viewModel.getMediaController())

@@ -5,7 +5,7 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.Timestamp
 
 data class Song(
-    @DocumentId val songId: String = "",
+    val songId: String = "",
     val title: String = "",
     val artistId: String = "",
     val text: String="",
