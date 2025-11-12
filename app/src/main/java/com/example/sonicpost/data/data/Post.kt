@@ -18,5 +18,7 @@ data class Post(
     var createdAt: Timestamp? = null,
     var likes: Long = 0,
     var comments: Long = 0,
-    var isLiked: Boolean = false
+    var isLiked: Boolean = false,
+    //thêm field likedBy nếu bạn dùng tính năng “thích bài viết”
+    val likedBy: MutableList<String> = mutableListOf()
 )
