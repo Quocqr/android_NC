@@ -1,21 +1,17 @@
 package com.example.sonicpost.ui.main
 
 import android.os.Bundle
-<<<<<<< Updated upstream
-=======
 import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
->>>>>>> Stashed changes
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.example.sonicpost.R
-<<<<<<< Updated upstream
-
-class DashboardActivity : AppCompatActivity() {
-=======
 import com.example.sonicpost.data.Repository.ArtistRepository
 import com.example.sonicpost.data.Repository.UserRepository
 import com.example.sonicpost.data.model.Artist
@@ -41,7 +37,6 @@ class DashboardActivity : AppCompatActivity() {
     private val artistRepository = ArtistRepository()
     private val userRepository: UserRepository = UserRepository()
 
->>>>>>> Stashed changes
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -52,8 +47,6 @@ class DashboardActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-<<<<<<< Updated upstream
-=======
 
         miniPlayerContainer = findViewById(R.id.mini_player_container)
         bottomNavigationView = findViewById(R.id.bottomNavigationView)
@@ -129,7 +122,6 @@ class DashboardActivity : AppCompatActivity() {
                 .remove(fragment)
                 .commitNow()
         }
->>>>>>> Stashed changes
     }
 
     /** Kiểm tra & tạo nghệ sĩ nếu cần */

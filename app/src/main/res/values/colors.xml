@@ -25,9 +25,6 @@
     <!-- Màu cơ bản -->
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
-<<<<<<< Updated upstream
-=======
-
 
 
     <color name="colorPrimary">#1976D2</color>
@@ -40,5 +37,4 @@
     <color name="blue">#3366FF</color>       <!-- xanh dương -->
     <color name="gray">#777777</color>       <!-- xám nhạt -->
     <color name="link_blue">#1E88E5</color>
->>>>>>> Stashed changes
 </resources>

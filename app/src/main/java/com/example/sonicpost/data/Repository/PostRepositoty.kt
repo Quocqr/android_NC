@@ -6,6 +6,8 @@ import com.example.sonicpost.data.model.*
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
@@ -13,7 +15,6 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -138,8 +139,6 @@ class PostRepository {
         return Post(
             id = song.songId,
             userId = artist?.userId ?: "",
-            artistId = song.artistId,
-            songId= song.songId,
             userName = user?.name ?: "Unknown User",
             userAvatar = user?.avatar,
             caption = song.text,
@@ -150,8 +149,11 @@ class PostRepository {
             duration = song.duration.toString(),
             createdAt = song.createAt,
             likes = counter.likesCount,
-            comments = counter.playsCount, // Lưu ý: Tạm thời dùng playsCount nếu chưa có field commentsCount
-            isLiked = isLiked
+            comments = counter.playsCount,
+            isLiked = isLiked,
+            artistId = song.artistId,
+            userHandle = TODO(),
+            songId = TODO(), // Lưu ý: Tạm thời dùng playsCount nếu chưa có field commentsCount
         )
     }
 
@@ -292,15 +294,15 @@ class PostRepository {
      */
     private suspend fun incrementCounter(songId: String, field: String, value: Long) {
         try {
-            countersRef.child(songId).runTransaction(object : com.google.firebase.database.Transaction.Handler {
-                override fun doTransaction(currentData: com.google.firebase.database.MutableData): com.google.firebase.database.Transaction.Result {
+            countersRef.child(songId).runTransaction(object : Transaction.Handler {
+                override fun doTransaction(currentData: MutableData): Transaction.Result {
                     val counter = currentData.getValue(SongCounter::class.java) ?: SongCounter()
                     when (field) {
                         "likesCount" -> currentData.value = counter.copy(likesCount = counter.likesCount + value)
                         "playsCount" -> currentData.value = counter.copy(playsCount = counter.playsCount + value)
                         // "commentsCount" -> currentData.value = counter.copy(commentsCount = counter.commentsCount + value)
                     }
-                    return com.google.firebase.database.Transaction.success(currentData)
+                    return Transaction.success(currentData)
                 }
 
                 override fun onComplete(error: DatabaseError?, committed: Boolean, currentData: DataSnapshot?) {

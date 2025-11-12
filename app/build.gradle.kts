@@ -57,7 +57,7 @@ dependencies {
     // --- Lifecycle + Coroutines ---
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
-
+    implementation("androidx.paging:paging-runtime-ktx:3.3.2")
     // --- Firebase ---
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.database)

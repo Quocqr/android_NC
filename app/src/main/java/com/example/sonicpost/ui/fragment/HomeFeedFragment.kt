@@ -14,11 +14,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.LoadState
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.sonicpost.data.model.Post
 import com.example.sonicpost.data.Repository.PlaylistRepository
 import com.example.sonicpost.data.Repository.PostRepository
-import com.example.sonicpost.data.data.BasicPlaylist
+
 import com.example.sonicpost.databinding.FragmentHomeFeedBinding
+import com.example.sonicpost.data.model.Post
 import com.example.sonicpost.data.model.Song
 import com.example.sonicpost.ui.adapter.OnPostInteractionListener
 import com.example.sonicpost.ui.adapter.PostAdapter
@@ -91,7 +91,7 @@ class HomeFeedFragment : Fragment(), OnPostInteractionListener, AddToPlaylistLis
         val songToPlay = Song(
             songId = post.id,
             title = post.musicTitle ?: "Unknown Title",
-            artistId = post.artist,
+            artistId = post.artistId,
             photoUrl = post.imageUrl ?: "",
             fileUrl = post.musicUrl ?: "",
             duration = 0L
