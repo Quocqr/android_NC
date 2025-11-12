@@ -1,15 +1,12 @@
 package com.example.sonicpost.ui.fragment
 
-import android.app.AlertDialog
 import android.os.Bundle
-import android.text.InputType
 import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ListView
 import android.widget.PopupMenu
@@ -250,14 +247,14 @@ class LibraryFragment : Fragment(), AddToPlaylistListener {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_remove_from_likes -> {
-
+                    // HOÀN THIỆN: Gọi hàm unlikeSong
                     currentUserId?.let { userId ->
                         unlikeSong(userId, song)
                     }
                     true
                 }
                 R.id.action_add_to_playlist -> {
-
+                    // HOÀN THIỆN: Hiển thị dialog chọn playlist
                     showAddToPlaylistDialog(song.songId)
                     true
                 }
@@ -269,22 +266,19 @@ class LibraryFragment : Fragment(), AddToPlaylistListener {
 
     private fun showPlaylistMenu(playlistAsSong: Song, anchorView: View) {
         val popup = PopupMenu(requireContext(), anchorView)
-        popup.menuInflater.inflate(R.menu.playlist_menu, popup.menu)
 
-        // Lấy ID và Tên thật từ "bài hát giả"
-        val playlistId = playlistAsSong.songId
-        val currentPlaylistName = playlistAsSong.title
+        popup.menuInflater.inflate(R.menu.playlist_menu, popup.menu)
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_rename_playlist -> {
 
-                    showRenameDialog(playlistId, currentPlaylistName)
+                    Toast.makeText(context, "Đổi tên: ${playlistAsSong.title}", Toast.LENGTH_SHORT).show()
                     true
                 }
                 R.id.action_delete_playlist -> {
 
-                    showDeleteConfirmDialog(playlistId, currentPlaylistName)
+                    Toast.makeText(context, "Xóa: ${playlistAsSong.title}", Toast.LENGTH_SHORT).show()
                     true
                 }
                 else -> false
@@ -294,7 +288,7 @@ class LibraryFragment : Fragment(), AddToPlaylistListener {
     }
 
     // ------------------------------------------------------------------
-    // *** CÁC HÀM SỬ LÝ LIKE AND ADD PLAYLIST  ***
+    // *** CÁC HÀM MỚI ĐƯỢC THÊM VÀO ***
     // ------------------------------------------------------------------
 
     /**
@@ -356,7 +350,7 @@ class LibraryFragment : Fragment(), AddToPlaylistListener {
 
 
     // ------------------------------------------------------------------
-    // *** TRIỂN KHAI PLAYLIST LISTENER ***
+    // *** TRIỂN KHAI ADD TOPLAYLIST LISTENER ***
     // ------------------------------------------------------------------
 
     /**
@@ -402,98 +396,6 @@ class LibraryFragment : Fragment(), AddToPlaylistListener {
                     Log.e(TAG, "Error creating new playlist: ${e.message}")
                     Toast.makeText(requireContext(), "Lỗi hệ thống khi tạo Playlist.", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
-    }
-    /**
-     * Hiển thị dialog để đổi tên playlist.
-     */
-    private fun showRenameDialog(playlistId: String, currentName: String) {
-        val builder = AlertDialog.Builder(requireContext())
-        builder.setTitle("Đổi tên Playlist")
-
-        // Thiết lập một EditText để người dùng nhập tên mới
-        val input = EditText(requireContext())
-        input.inputType = InputType.TYPE_CLASS_TEXT
-        input.setText(currentName)
-        input.setSelection(currentName.length) // Đặt con trỏ ở cuối
-        builder.setView(input)
-
-        // Thiết lập các nút
-        builder.setPositiveButton("Lưu") { dialog, _ ->
-            val newName = input.text.toString().trim()
-            if (newName.isNotEmpty() && newName != currentName) {
-                currentUserId?.let { userId ->
-                    // Gọi hàm logic để đổi tên
-                    renamePlaylist(userId, playlistId, newName)
-                }
-            } else if (newName.isEmpty()) {
-                Toast.makeText(requireContext(), "Tên không được để trống", Toast.LENGTH_SHORT).show()
-            }
-            dialog.dismiss()
-        }
-        builder.setNegativeButton("Hủy") { dialog, _ -> dialog.cancel() }
-
-        builder.show()
-    }
-    /**
-     * Hiển thị dialog xác nhận trước khi xóa playlist.
-     */
-    private fun showDeleteConfirmDialog(playlistId: String, playlistName: String) {
-        AlertDialog.Builder(requireContext())
-            .setTitle("Xóa Playlist")
-            .setMessage("Bạn có chắc chắn muốn xóa playlist '$playlistName'? Thao tác này không thể hoàn tác.")
-            .setPositiveButton("Xóa") { _, _ ->
-                currentUserId?.let { userId ->
-                    // Gọi hàm logic để xóa
-                    deletePlaylist(userId, playlistId, playlistName)
-                }
-            }
-            .setNegativeButton("Hủy", null)
-            .setIcon(android.R.drawable.ic_dialog_alert) // Icon cảnh báo
-            .show()
-    }
-
-    /**
-     * Hàm logic: Gọi Repository để đổi tên và tải lại UI.
-     */
-    private fun renamePlaylist(userId: String, playlistId: String, newName: String) {
-        lifecycleScope.launch {
-            try {
-                val success = withContext(Dispatchers.IO) {
-                    playlistRepository.renamePlaylist(playlistId, newName)
-                }
-                if (success) {
-                    Toast.makeText(requireContext(), "Đã đổi tên thành '$newName'", Toast.LENGTH_SHORT).show()
-                    // Tải lại danh sách playlist để cập nhật UI
-                    loadUserPlaylists(userId)
-                } else {
-                    Toast.makeText(requireContext(), "Lỗi khi đổi tên", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error renaming playlist: ${e.message}")
-            }
-        }
-    }
-
-    /**
-     * Hàm logic: Gọi Repository để xóa và tải lại UI.
-     */
-    private fun deletePlaylist(userId: String, playlistId: String, playlistName: String) {
-        lifecycleScope.launch {
-            try {
-                val success = withContext(Dispatchers.IO) {
-                    playlistRepository.deletePlaylist(playlistId)
-                }
-                if (success) {
-                    Toast.makeText(requireContext(), "Đã xóa playlist '$playlistName'", Toast.LENGTH_SHORT).show()
-                    // Tải lại danh sách playlist để cập nhật UI
-                    loadUserPlaylists(userId)
-                } else {
-                    Toast.makeText(requireContext(), "Lỗi khi xóa playlist", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error deleting playlist: ${e.message}")
             }
         }
     }
