@@ -246,9 +246,6 @@ class PlayMusic : AppCompatActivity() {
         ShakeControlManager.updateMediaController(viewModel.getMediaController())
     }
 
-    override fun onResume() {
-        super.onResume()
-        ShakeControlManager.updateMediaController(viewModel.getMediaController())
-    }
+    
 
 }

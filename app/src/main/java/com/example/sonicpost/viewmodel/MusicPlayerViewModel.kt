@@ -169,13 +169,6 @@ class MusicPlayerViewModel : ViewModel() {
             MoreExecutors.directExecutor()
         )
     }
-    fun getMediaController(): MediaController? {
-        return mediaController
-    }
-
-    fun isControllerInitialized(): Boolean {
-        return mediaController != null
-    }
 
     private fun syncInitialState() {
         val controller = mediaController ?: return
