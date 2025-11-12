@@ -6,9 +6,12 @@
         android:id="@+id/home"
         android:icon="@drawable/ic_home_24dp"
         android:checked="true"
-
-
     />
+    <!-- 🆕 Nút Add Post -->
+    <item
+        android:id="@+id/add_post"
+        android:icon="@drawable/ic_add_24dp"
+        android:title="Post" />
     <item
         android:title="Library"
         android:id="@+id/library"
