@@ -241,6 +241,10 @@ class PlayMusic : AppCompatActivity() {
         btnForward = findViewById(R.id.btn_forward)
         btnSpeed = findViewById(R.id.btn_speed)
     }
+    override fun onResume() {
+        super.onResume()
+        ShakeControlManager.updateMediaController(viewModel.getMediaController())
+    }
 
     override fun onResume() {
         super.onResume()

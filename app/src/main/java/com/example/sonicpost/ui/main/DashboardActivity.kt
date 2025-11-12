@@ -61,6 +61,13 @@ class DashboardActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             loadFragment(HomeFeedFragment(), R.id.fragment_container)
         }
+        lifecycleScope.launch {
+            delay(1000)
+            ShakeControlManager.initializeFromPreferences(
+                this@DashboardActivity,
+                viewModel.getMediaController()
+            )
+        }
 
         setupBottomNavigation()
         setupObservers()
