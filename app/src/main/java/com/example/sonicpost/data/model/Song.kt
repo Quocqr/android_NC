@@ -5,14 +5,16 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.Timestamp
 
 data class Song(
-    @DocumentId val songId: String = "",
+    val songId: String = "",
     val title: String = "",
     val artistId: String = "",
-    val text: String="",
-    val albumId: String? = null, // Có thể null nếu là single
+    val artistName: String? = null,
+    val artistAvatar: String? = null,
+    val text: String = "",
+    val albumId: String? = null,
     val genreId: String = "",
     val photoUrl: String = "",
     val fileUrl: String = "",
-    val duration: Long = 0L ,// Lưu dưới dạng mili giây hoặc giây
-    val createAt:Timestamp = Timestamp.now(),
+    val duration: Long = 0L,
+    val createAt: Timestamp = Timestamp.now(),
 )
