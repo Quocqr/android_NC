@@ -193,6 +193,13 @@ class MusicPlayerViewModel : ViewModel() {
             }
         }
     }
+    fun getMediaController(): MediaController? {
+        return mediaController
+    }
+
+    fun isControllerInitialized(): Boolean {
+        return mediaController != null
+    }
 
     // Hàm mới để lấy tên tác giả
     private fun fetchArtistName(artistId: String) {

@@ -22,9 +22,11 @@ import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.example.sonicpost.ui.fragment.LibraryFragment
 import com.example.sonicpost.ui.fragment.MiniPlayerFragment
 import com.example.sonicpost.ui.fragment.TestFragment
+import com.example.sonicpost.utils.ShakeControlManager
 import com.example.sonicpost2.ui.fragment.SearchFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth // 🆕 Giả sử bạn dùng Firebase Auth
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -59,7 +61,15 @@ class DashboardActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             loadFragment(HomeFeedFragment(), R.id.fragment_container)
         }
+        viewModel.initializeController(applicationContext)
 
+        lifecycleScope.launch {
+            delay(1000)
+            ShakeControlManager.initializeFromPreferences(
+                this@DashboardActivity,
+                viewModel.getMediaController()
+            )
+        }
         setupBottomNavigation()
         setupObservers()
 
