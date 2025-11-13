@@ -1,6 +1,8 @@
 package com.example.sonicpost.ui.fragment
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -94,7 +96,40 @@ class AddPostFragment : Fragment() {
             pickImageLauncher.launch(Intent.createChooser(intent, "Chọn ảnh bìa"))
         }
 
-        btnPost.setOnClickListener { uploadPost() }
+        btnPost.setOnClickListener { checkTermsAndUpload() }
+    }
+
+    /**
+     * ✅ Kiểm tra xem người dùng đã đồng ý điều khoản chưa.
+     * Nếu chưa -> Hiển thị hộp thoại điều khoản.
+     */
+    private fun checkTermsAndUpload() {
+        val prefs = requireContext().getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+        val accepted = prefs.getBoolean("terms_accepted", false)
+
+        if (!accepted) {
+            AlertDialog.Builder(requireContext())
+                .setTitle("Cam kết bản quyền")
+                .setMessage(
+                    "Khi đăng tải bài hát, bạn cam kết rằng:\n\n" +
+                            "• Bài đăng không vi phạm bản quyền âm nhạc, hình ảnh hoặc nội dung.\n" +
+                            "• Bạn chịu hoàn toàn trách nhiệm về nội dung đăng tải.\n\n" +
+                            "Bạn có đồng ý với điều khoản này không?"
+                )
+                .setCancelable(false)
+                .setPositiveButton("Tôi đồng ý") { dialog, _ ->
+                    prefs.edit().putBoolean("terms_accepted", true).apply()
+                    dialog.dismiss()
+                    uploadPost() // 🔹 Sau khi đồng ý thì cho phép đăng
+                }
+                .setNegativeButton("Tôi không đồng ý") { dialog, _ ->
+                    dialog.dismiss()
+                    Toast.makeText(requireContext(), "Bạn cần đồng ý điều khoản để đăng bài", Toast.LENGTH_SHORT).show()
+                }
+                .show()
+        } else {
+            uploadPost()
+        }
     }
 
     private fun uploadPost() {
@@ -118,16 +153,15 @@ class AddPostFragment : Fragment() {
             try {
                 val userId = user.uid
 
-                // 🔹 Tạo document mới để Firestore tự sinh ID
                 val newSongRef = firestore.collection("songs").document()
                 val songId = newSongRef.id
 
-                // 1️⃣ Upload nhạc
+                // Upload nhạc
                 val audioRef = storage.reference.child("music/$userId/$songId.mp3")
                 audioRef.putFile(audioUri!!).await()
                 val audioUrl = audioRef.downloadUrl.await().toString()
 
-                // 2️⃣ Upload ảnh bìa (nếu có)
+                // Upload ảnh bìa (nếu có)
                 var coverUrl = ""
                 if (coverUri != null) {
                     val coverRef = storage.reference.child("photoMusic/$userId/$songId.jpg")
@@ -135,7 +169,7 @@ class AddPostFragment : Fragment() {
                     coverUrl = coverRef.downloadUrl.await().toString()
                 }
 
-                // ✅ 3️⃣ Lấy hoặc tạo artistId hợp lệ
+                // Lấy hoặc tạo artistId
                 val artistSnapshot = firestore.collection("artists")
                     .whereEqualTo("userId", userId)
                     .get()
@@ -154,7 +188,6 @@ class AddPostFragment : Fragment() {
                     artistSnapshot.documents.first().id
                 }
 
-                // ✅ 4️⃣ Lưu bài hát (không có field "songId")
                 val song = mapOf(
                     "title" to (tvFileName.text.toString().takeIf { it.isNotBlank() } ?: "Untitled"),
                     "text" to caption,
