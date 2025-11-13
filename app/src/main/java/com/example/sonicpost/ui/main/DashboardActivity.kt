@@ -19,7 +19,7 @@ import com.example.sonicpost.ui.fragment.HomeFeedFragment
 import com.example.sonicpost.ui.fragment.LibraryFragment
 import com.example.sonicpost.ui.fragment.MiniPlayerFragment
 import com.example.sonicpost.ui.fragment.ProfileFragment
-//import com.example.sonicpost.ui.fragment.AddPostFragment
+import com.example.sonicpost.ui.fragment.AddPostFragment
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
@@ -74,10 +74,10 @@ class DashboardActivity : AppCompatActivity() {
                     loadFragment(LibraryFragment(), R.id.fragment_container)
                     true
                 }
-              /*  R.id.add_post -> { // 🆕 Khi chọn "Post"
+                R.id.add_post -> { // 🆕 Khi chọn "Post"
                     loadFragment(AddPostFragment(), R.id.fragment_container)
                     true
-                }*/
+                }
                 R.id.account -> {
                     loadFragment(ProfileFragment(), R.id.fragment_container)
                     true

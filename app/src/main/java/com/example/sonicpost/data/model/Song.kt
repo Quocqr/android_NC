@@ -3,9 +3,11 @@ package com.example.sonicpost.data.model
 import android.R
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.Exclude
 
 data class Song(
-    @DocumentId val songId: String = "",
+    @get:Exclude
+    var songId: String = "",  // 🔹 Dùng để map document.id, không lưu lên Firestore
     val title: String = "",
     val artistId: String = "",
     val text: String="",

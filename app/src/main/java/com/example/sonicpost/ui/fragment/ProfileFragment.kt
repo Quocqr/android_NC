@@ -116,10 +116,11 @@ class ProfileFragment : Fragment(), OnPostInteractionListener {
 
                 Log.d(TAG, "Feed trả về ${feedResult.posts.size} bài")
 
-                val posts = feedResult.posts.filter { it.artistId == uid }
+                // 🔹 Lọc theo userId, KHÔNG phải artistId
+                val posts = feedResult.posts.filter { it.userId == uid }
 
                 posts.forEachIndexed { index, post ->
-                    Log.d(TAG, "[$index] ${post.musicTitle ?: "Không tiêu đề"} | artistId=${post.artistId}")
+                    Log.d(TAG, "[$index] ${post.musicTitle ?: "Không tiêu đề"} | artistId=${post.artistId} | userId=${post.userId}")
                 }
 
                 if (posts.isEmpty()) {
@@ -127,6 +128,7 @@ class ProfileFragment : Fragment(), OnPostInteractionListener {
                     Toast.makeText(context, "Bạn chưa đăng bài nào", Toast.LENGTH_SHORT).show()
                 }
 
+                // Hiển thị danh sách bài đăng
                 postAdapter.submitData(PagingData.from(posts))
                 Log.d(TAG, "Đã hiển thị ${posts.size} bài đăng")
 
@@ -136,6 +138,7 @@ class ProfileFragment : Fragment(), OnPostInteractionListener {
             }
         }
     }
+
     /** ---------------------- TAB "Liked" ---------------------- */
     private fun loadLikedPosts() {
         val uid = auth.currentUser?.uid ?: return
@@ -195,7 +198,14 @@ class ProfileFragment : Fragment(), OnPostInteractionListener {
     }
 
     override fun onCommentClicked(post: Post, postUserAvatar: String?) {
-        Toast.makeText(context, "Mở bình luận cho ${post.musicTitle}", Toast.LENGTH_SHORT).show()
+        try {
+            val dialog = CommentDialogFragment(post.id) // 🟢 Giống HomeFeedFragment
+            dialog.show(childFragmentManager, "CommentDialog")
+            Log.d(TAG, "Mở bình luận cho bài đăng: ${post.musicTitle}")
+        } catch (e: Exception) {
+            Log.e(TAG, "Lỗi khi mở bình luận: ${e.message}", e)
+            Toast.makeText(context, "Không thể mở bình luận", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onPlayMusicClicked(post: Post) {
