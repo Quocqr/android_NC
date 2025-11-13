@@ -33,4 +33,8 @@
 
     <color name="darker_gray">#AAAAAA</color>
 
+    <!-- 🔹 Màu bạn cần cho layout upload -->
+    <color name="blue">#3366FF</color>       <!-- xanh dương -->
+    <color name="gray">#777777</color>       <!-- xám nhạt -->
+    <color name="link_blue">#1E88E5</color>
 </resources>
