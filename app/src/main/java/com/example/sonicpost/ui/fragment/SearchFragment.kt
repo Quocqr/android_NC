@@ -17,9 +17,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.sonicpost.R
+import com.example.sonicpost.data.Repository.SearchRepository
 import com.example.sonicpost.data.data.Post
 import com.example.sonicpost.data.model.Song
-import com.example.sonicpost.data.repository.SearchRepository
 import com.example.sonicpost.viewmodel.MusicPlayerViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +144,7 @@ class SearchFragment : Fragment() {
 
         private val items = mutableListOf<Any>()
 
-        fun submitResults(result: com.example.sonicpost.data.repository.SearchResult) {
+        fun submitResults(result: com.example.sonicpost.data.Repository.SearchResult) {
             items.clear()
 
             if (result.posts.isNotEmpty()) {

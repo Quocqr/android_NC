@@ -45,4 +45,25 @@
         libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
         vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
     </string>
+
+        <string name="terms_of_service_title">Điều khoản Dịch vụ &amp; Bản quyền</string>
+
+        <string name="full_terms_content">
+        "Chào mừng bạn đến với ứng dụng nghe nhạc của chúng tôi!\n\n
+        Trước khi đăng tải, bạn vui lòng đọc và cam kết tuân thủ các điều khoản sau đây:\n\n
+        <b>1. Cam kết về Bản quyền:</b>\n
+        • Bạn cam kết rằng bạn là chủ sở hữu hợp pháp hoặc có đầy đủ quyền, giấy phép (bao gồm bản quyền âm nhạc, bản ghi, lời bài hát và hình ảnh) để đăng tải và chia sẻ nội dung này trên nền tảng của chúng tôi.\n
+        • Nội dung đăng tải không vi phạm quyền sở hữu trí tuệ, quyền riêng tư hoặc bất kỳ quyền hợp pháp nào của bên thứ ba.\n\n
+        <b>2. Trách nhiệm về Nội dung:</b>\n
+        • Bạn chịu hoàn toàn trách nhiệm pháp lý và tài chính đối với tất cả nội dung bạn đăng tải.\n
+        • Chúng tôi không chịu trách nhiệm và không xác minh quyền sở hữu nội dung do người dùng tải lên.\n\n
+        <b>3. Nội dung Bị cấm:</b>\n
+        • Nghiêm cấm đăng tải nội dung vi phạm bản quyền, nội dung bất hợp pháp, đồi trụy, bạo lực, thù hận, hoặc vi phạm tiêu chuẩn cộng đồng.\n\n
+        <b>4. Quyền của Chúng tôi:</b>\n
+        • Chúng tôi có quyền gỡ bỏ bất kỳ nội dung nào vi phạm các điều khoản này mà không cần báo trước.\n
+        • Chúng tôi có quyền đình chỉ hoặc chấm dứt tài khoản của bạn nếu phát hiện vi phạm nghiêm trọng hoặc lặp đi lặp lại.\n\n
+        Bằng cách nhấn vào \"Tôi đồng ý\", bạn xác nhận đã đọc, hiểu và đồng ý tuân thủ tất cả các điều khoản trên."
+    </string>
+
+
 </resources>

@@ -1,4 +1,4 @@
-package com.example.sonicpost.data.repository
+package com.example.sonicpost.data.Repository
 
 import com.example.sonicpost.data.data.Post
 import com.example.sonicpost.data.model.Song
